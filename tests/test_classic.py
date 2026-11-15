@@ -163,7 +163,7 @@ def test_real_worker_and_ffmpeg_path(tmp_path, tuned):
     audio, _ = clicks(128.4, seconds=8)
     wav = tmp_path / "clicks.wav"
     sf.write(wav, audio, RATE, subtype="FLOAT")
-    tuning = ClassicTuning(melodic_detail=1.7, rhythm_consistency=0) if tuned else ClassicTuning()
+    tuning = ClassicTuning(melodic_detail=1.7, rhythm_consistency=0, intensity_response=2, beat_grid_influence=0) if tuned else ClassicTuning()
     result = analyze_local(wav, Settings(selection_mode="classic", min_note_gap_seconds=.4, classic_tuning=tuning))
     expected = generate(audio, target_spacing=.4, tuning=tuning)
     assert result == {key: expected[key] for key in ("duration_seconds", "notes")}

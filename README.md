@@ -185,10 +185,12 @@ For Classic v2, expand **Advanced testing controls** in the extension:
 
 - **Melodic detail** (0–2): shifts detection from broad attacks toward concentrated pitched changes. It does not separate instruments, and a higher value need not produce more notes.
 - **Rhythm consistency** (0–2): changes the reward for reusing a supported rhythm when a similar passage returns. Zero disables reuse.
+- **Intensity response** (0–2): controls density contrast between quiet and loud passages. Zero uses a steady target; higher values increase contrast.
+- **Beat-grid influence** (0–2): favors detected events near estimated beat subdivisions. Zero disables grid planning and timestamp correction. Higher values keep the existing confidence thresholds and 12 ms correction limit.
 
-Both default to **1**, preserving the current generator. Settings persist locally;
+All four default to **1**, preserving the current generator. Settings persist locally;
 click **Recalculate overlay** after adjusting them. **Reset tuning to baseline**
-resets both controls while keeping your target spacing. Other selection modes
+resets all four controls while keeping your target spacing. Other selection modes
 ignore these controls. Timing corrections and physical playability limits stay fixed.
 API callers can supply `"classic_tuning": {"melodic_detail": 1.5, "rhythm_consistency": 0.5}`
 alongside `"selection_mode": "classic"`.

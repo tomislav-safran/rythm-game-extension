@@ -31,7 +31,11 @@ def safe_subset(events, previous):
     return sorted(chosen, key=lambda event: event.time)
 
 
-def select_events(events: list[Event], grid: Grid, spacing: float, rhythm_consistency: float = 1):
+def select_events(events: list[Event], grid: Grid, spacing: float, rhythm_consistency: float = 1,
+                  intensity_response: float = 1, beat_grid_influence: float = 1):
+    for value in (intensity_response, beat_grid_influence):
+        if not math.isfinite(value) or not 0 <= value <= 2:
+            raise ValueError("Intensity response and beat-grid influence must be between 0 and 2")
     if not math.isfinite(rhythm_consistency) or not 0 <= rhythm_consistency <= 2:
         raise ValueError("Rhythm consistency must be between 0 and 2")
     if not math.isfinite(spacing) or not .1 <= spacing <= 1:
@@ -40,11 +44,11 @@ def select_events(events: list[Event], grid: Grid, spacing: float, rhythm_consis
         return [], {"patterns": 0, "reused_patterns": 0}
     # Pattern hypotheses tolerate weaker support than timestamp correction:
     # an ill-fitting template loses to observed rhythms, and creates no taps.
-    metered = grid.period > 0 and grid.confidence >= .3
+    metered = grid.period > 0 and grid.confidence >= .3 and beat_grid_influence > 0
     width, origin = (grid.period * 4, grid.phase) if metered else (2., 0.)
     groups = {}
     for original in events:
-        event = snap(original, grid)
+        event = snap(original, grid) if beat_grid_influence > 0 else original
         block = math.floor((event.time - origin) / width)
         groups.setdefault(block, []).append(event)
     prototypes, selected = [], []
@@ -59,7 +63,10 @@ def select_events(events: list[Event], grid: Grid, spacing: float, rhythm_consis
         intensity = float(np.median([event.intensity for event in eligible]))
         # A target, not an inter-note veto. Quiet passages can be sparse and
         # climaxes can contain complete faster patterns within physical limits.
-        target = max(1., width / spacing * (.65 + .65 * intensity))
+        # Scale contrast around the midpoint; zero uses the same target
+        # density for quiet and loud passages. One is exactly the baseline.
+        density = (.65 + .65 * intensity) + (intensity_response - 1) * .65 * (intensity - .5)
+        target = max(1., width / spacing * density)
         capacity = max(1, math.ceil(target * 1.25))
         previous = [event.time for event in selected[-4:]]
         slots = {}
@@ -118,7 +125,10 @@ def select_events(events: list[Event], grid: Grid, spacing: float, rhythm_consis
             evidence = sum(event.strength / peak - .28 for event in proposal)
             density_cost = 1.2 * max(0, len(proposal) - target)
             recurrence = .18 * len(proposal) * rhythm_consistency if remembered else 0
-            score = evidence - density_cost - .15 * holes + recurrence
+            # Favor supported subdivision events, never invent grid notes or
+            # widen the 12 ms timestamp correction at higher settings.
+            grid_reward = .18 * (beat_grid_influence - 1) * sum(event in slots.values() for event in proposal) if metered else 0
+            score = evidence - density_cost - .15 * holes + recurrence + grid_reward
             scored.append((score, remembered, proposal))
         if not scored:
             # An oversized dense passage still needs a playable result.

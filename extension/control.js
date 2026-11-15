@@ -15,6 +15,8 @@
   const tuningInputs = {
     melodic_detail: document.querySelector("#melodic-detail"),
     rhythm_consistency: document.querySelector("#rhythm-consistency"),
+    intensity_response: document.querySelector("#intensity-response"),
+    beat_grid_influence: document.querySelector("#beat-grid-influence"),
   };
   try {
     const saved = JSON.parse(localStorage.getItem("rhythm.classicTuning") || "{}");

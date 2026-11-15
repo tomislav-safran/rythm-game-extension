@@ -31,6 +31,12 @@
           <label for="rhythm-consistency">Rhythm consistency <output id="rhythm-consistency-value" for="rhythm-consistency">1.00×</output></label>
           <input id="rhythm-consistency" type="range" min="0" max="2" step="0.05" value="1" aria-describedby="rhythm-consistency-hint">
           <p id="rhythm-consistency-hint">Higher favors a remembered rhythm when a similar passage returns. Zero turns pattern reuse off.</p>
+          <label for="intensity-response">Intensity response <output id="intensity-response-value" for="intensity-response">1.00×</output></label>
+          <input id="intensity-response" type="range" min="0" max="2" step="0.05" value="1" aria-describedby="intensity-response-hint">
+          <p id="intensity-response-hint">Higher makes quiet sections sparser and loud sections denser. Zero keeps the density target steady.</p>
+          <label for="beat-grid-influence">Beat-grid influence <output id="beat-grid-influence-value" for="beat-grid-influence">1.00×</output></label>
+          <input id="beat-grid-influence" type="range" min="0" max="2" step="0.05" value="1" aria-describedby="beat-grid-influence-hint">
+          <p id="beat-grid-influence-hint">Higher favors detected notes near beat subdivisions when the tempo estimate is confident. Zero disables grid planning and timing correction.</p>
           <button id="reset-tuning" class="secondary" type="button">Reset tuning to baseline</button>
           <p>1.00× matches the current baseline. Reset leaves target spacing alone. Recalculate to apply.</p>
         </fieldset>

@@ -72,8 +72,11 @@ def main():
     parser.add_argument("--target-spacing", type=float, default=.3)
     parser.add_argument("--melodic-detail", type=float, default=1)
     parser.add_argument("--rhythm-consistency", type=float, default=1)
+    parser.add_argument("--intensity-response", type=float, default=1)
+    parser.add_argument("--beat-grid-influence", type=float, default=1)
     args = parser.parse_args()
-    tuning = ClassicTuning(melodic_detail=args.melodic_detail, rhythm_consistency=args.rhythm_consistency)
+    tuning = ClassicTuning(melodic_detail=args.melodic_detail, rhythm_consistency=args.rhythm_consistency,
+                           intensity_response=args.intensity_response, beat_grid_influence=args.beat_grid_influence)
     print(json.dumps(analyze(args.path, args.max_duration, args.expressive, args.melody, args.classic, args.target_spacing, tuning), allow_nan=False))
 
 

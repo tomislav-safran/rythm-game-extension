@@ -21,7 +21,8 @@ def generate(audio: np.ndarray, sample_rate: int = 22050, target_spacing: float 
     duration = len(audio) / sample_rate
     events, novelty = events_from_audio(audio, sample_rate, tuning.melodic_detail)
     grid = estimate_grid(events, novelty, sample_rate)
-    selected, patterns = select_events(events, grid, target_spacing, tuning.rhythm_consistency)
+    selected, patterns = select_events(events, grid, target_spacing, tuning.rhythm_consistency,
+                                       tuning.intensity_response, tuning.beat_grid_influence)
     selected = [event for event in selected if 0 <= event.time < duration]
     # Fit lane families on this generator's own events, independent of density.
     descriptors = describe_notes(audio, sample_rate, [event.time for event in events]) if events else []
