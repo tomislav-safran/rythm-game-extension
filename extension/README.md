@@ -13,8 +13,19 @@
 
 Use **Note selection** to compare **Mixed accents (baseline)** (default),
 **Tone lanes (test)**, **Rhythm + melody (test)**, **Melody only (test)**,
-**Mixed accents + flow (test)**, and **Strict spacing**. The rejected frequency-stream
+**Mixed accents + flow (test)**, **Classic v2 (new)**, and **Strict spacing**. The rejected frequency-stream
 mode is removed; a saved selection of that mode migrates to Mixed accents.
+
+**Classic v2 (new)** is a separate deterministic generator built from research
+into existing audio-to-chart tools. It balances spectral regions before detecting
+events, estimates tempo and phase only when supported, compares playable rhythmic
+patterns, and reuses rhythms in similar passages. Every note still needs audio
+evidence; silence is not filled with grid notes. It keeps the fixed sound-family
+lanes and taps only. Target spacing changes activity-based density rather than
+imposing a gap. Start with the same slider setting for comparison, then adjust.
+The previous modes remain available; Classic v2 does not run their selectors.
+See the [research report](../docs/deterministic-generator-research.md).
+
 Mixed accents preserves the preferred full-band rhythm with random available lanes.
 Tone lanes keeps exactly the same note starts, grouping similar sounds
 into the same lane when safely available and favoring a different lane for a

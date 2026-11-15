@@ -1,0 +1,122 @@
+{
+  "generator": "classic-v2.0",
+  "rows": [
+    {
+      "name": "synthetic-600s",
+      "duration_seconds": 600,
+      "processing_seconds": 11.558,
+      "lanes": [
+        449,
+        752,
+        450
+      ],
+      "notes_sha256": "d10485152996a01eb34c968970db0f93f169a43d94db8a7055b44f49c3c7d28f",
+      "detected_events": 1797,
+      "selected_notes": 1651,
+      "bpm": 120,
+      "grid_confidence": 0.7067,
+      "grid_phase_seconds": 0.433448,
+      "patterns": 3,
+      "reused_patterns": 297
+    },
+    {
+      "name": "worker-600s",
+      "duration_seconds": 600,
+      "processing_seconds": 4.703,
+      "selected_notes": 1651,
+      "notes_sha256": "d10485152996a01eb34c968970db0f93f169a43d94db8a7055b44f49c3c7d28f",
+      "matches_direct_generator": true
+    },
+    {
+      "name": "trumpet",
+      "duration_seconds": 5.333,
+      "processing_seconds": 0.029,
+      "lanes": [
+        5,
+        6,
+        2
+      ],
+      "notes_sha256": "5843896d34f0393b511120d5e3e922819836d8debb16527a8e88c66351eb60dd",
+      "detected_events": 24,
+      "selected_notes": 13,
+      "bpm": 122.593,
+      "grid_confidence": 0.3864,
+      "grid_phase_seconds": 0.399613,
+      "patterns": 3,
+      "reused_patterns": 0
+    },
+    {
+      "name": "choice",
+      "duration_seconds": 25.026,
+      "processing_seconds": 0.142,
+      "lanes": [
+        31,
+        38,
+        1
+      ],
+      "notes_sha256": "82bdb55e9ce8c8e2fb46fc8cf55ec7c6ce640a99a86e7bec30f790bd75168d9b",
+      "detected_events": 163,
+      "selected_notes": 70,
+      "bpm": 135.974,
+      "grid_confidence": 0.3644,
+      "grid_phase_seconds": 0.004743,
+      "patterns": 14,
+      "reused_patterns": 1
+    },
+    {
+      "name": "brahms",
+      "duration_seconds": 45,
+      "processing_seconds": 0.321,
+      "lanes": [
+        45,
+        42,
+        52
+      ],
+      "notes_sha256": "b6d5211a72a0028e604e1e2ca966bcd8c6612ce864654b5dcd7749b26a56d9e7",
+      "detected_events": 406,
+      "selected_notes": 139,
+      "bpm": 165.42,
+      "grid_confidence": 0.285,
+      "grid_phase_seconds": 0.116651,
+      "patterns": 0,
+      "reused_patterns": 0
+    },
+    {
+      "name": "fishin",
+      "duration_seconds": 45,
+      "processing_seconds": 0.3,
+      "lanes": [
+        62,
+        42,
+        33
+      ],
+      "notes_sha256": "29459ae733f2259ca2c84dbf004af0aa57173253021fb2c1e1d0036ab57f0b96",
+      "detected_events": 348,
+      "selected_notes": 137,
+      "bpm": 118.025,
+      "grid_confidence": 0.3138,
+      "grid_phase_seconds": 0.065582,
+      "patterns": 19,
+      "reused_patterns": 2
+    },
+    {
+      "name": "sweetwaltz",
+      "duration_seconds": 45,
+      "processing_seconds": 0.266,
+      "lanes": [
+        19,
+        45,
+        46
+      ],
+      "notes_sha256": "856ca3be0c33c168ae9cf1d77122abeb6079fbaf0765cac1c57fd856db8f2f2e",
+      "detected_events": 297,
+      "selected_notes": 110,
+      "bpm": 149.986,
+      "grid_confidence": 0.7932,
+      "grid_phase_seconds": 0.39698,
+      "patterns": 23,
+      "reused_patterns": 6
+    }
+  ],
+  "process_peak_rss_kib": 834000
+}

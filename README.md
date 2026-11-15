@@ -28,6 +28,21 @@ Response: `video_id`, decoded `duration_seconds`, and `notes` containing
 silence is preserved. Silent audio produces an empty map. Notes are sorted.
 Baseline notes pick random available lanes (0, 1, or 2). A lane cannot repeat within
 250 ms; regenerating a map can produce a different lane sequence.
+
+For the new independent generator, choose `selection_mode: "classic"` or
+**Classic v2 (new)** in the extension. It starts fresh with multiband spectral
+whitening, robust local peaks, optional fractional-tempo/phase estimation,
+audio-supported rhythmic patterns, and repetition matching. It uses CPU-only
+signal processing with no downloaded models. The spacing slider controls a
+local activity-based density target, not a hard gap. Only confident, already-close
+events may move to the grid, by at most 12 ms. All notes remain taps, with the
+same safety limits and deterministic sound-family lanes. Older modes remain
+available unchanged. Read the [research and provenance](docs/deterministic-generator-research.md)
+and [validation results](docs/classic-validation.md) for the design and its limits.
+
+Local audio: `rhythm-local song.wav --mode classic --spacing 0.3`.
+
+The following describes the legacy baseline modes:
 Generation detects actual attacks using spectral flux and local RMS energy.
 The default **Mixed accents (baseline)** selector ranks full-band attacks by local
 strength within short passages. Local scoring preserves quieter sections instead

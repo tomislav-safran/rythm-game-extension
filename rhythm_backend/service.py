@@ -1,4 +1,5 @@
 import json
+import math
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,7 +7,7 @@ from tempfile import TemporaryDirectory
 from .config import Settings
 from .errors import ProcessingError
 from .mapping import map_notes
-from .models import Beatmap
+from .models import Beatmap, Note
 from .process import run_process
 from .retrieval import retrieve_audio
 
@@ -24,6 +25,8 @@ def analyze_local(path: Path, settings: Settings) -> dict:
 
 def analyze_pcm(path: Path, settings: Settings) -> dict:
     flags = {"expressive": ["--expressive"], "melody": ["--melody"], "melody_only": ["--melody"], "phrases": ["--expressive"]}.get(settings.selection_mode, [])
+    if settings.selection_mode == "classic":
+        flags = ["--classic", "--target-spacing", str(settings.min_note_gap_seconds)]
     result = run_process([
         sys.executable, "-m", "rhythm_backend.analysis", str(path),
         "--max-duration", str(settings.max_duration_seconds),
@@ -33,6 +36,15 @@ def analyze_pcm(path: Path, settings: Settings) -> dict:
         if data.get("too_long"):
             raise ProcessingError("video_too_long", "Audio exceeds the duration limit.", 422)
         duration = float(data["duration_seconds"])
+        if not math.isfinite(duration) or duration <= 0:
+            raise ValueError("Invalid analysis duration")
+        if settings.selection_mode == "classic":
+            if data["generator_version"] != "classic-v2.0":
+                raise ValueError("Unexpected generator version")
+            notes = [Note.model_validate(note) for note in data["notes"]]
+            if any(note.time_seconds >= duration for note in notes) or any(a.time_seconds > b.time_seconds for a, b in zip(notes, notes[1:])):
+                raise ValueError("Invalid note timeline")
+            return {"duration_seconds": duration, "notes": [note.model_dump() for note in notes]}
         notes = map_notes(
             data["onsets"], duration, settings.min_note_gap_seconds,
             strengths=data["strengths"], beats=data["beats"], mode=settings.selection_mode,

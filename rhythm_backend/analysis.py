@@ -7,7 +7,7 @@ import librosa
 import numpy as np
 
 
-def analyze(path: Path, max_duration: float, expressive: bool = False, melody: bool = False) -> dict:
+def analyze(path: Path, max_duration: float, expressive: bool = False, melody: bool = False, classic: bool = False, target_spacing: float = .3) -> dict:
     sample_rate = 22050
     audio = np.fromfile(path, dtype="<f4")
     duration = len(audio) / sample_rate
@@ -15,6 +15,9 @@ def analyze(path: Path, max_duration: float, expressive: bool = False, melody: b
         raise ValueError("Audio is empty or invalid")
     if duration > max_duration:
         return {"too_long": True}
+    if classic:
+        from .classic import generate
+        return generate(audio, sample_rate, target_spacing)
     hop = 256
     # Detect actual attacks. Beat estimates below only inform ranking, never
     # invent notes, move attack times, or impose half-time thinning.
@@ -64,8 +67,10 @@ def main():
     parser.add_argument("--max-duration", type=float, required=True)
     parser.add_argument("--expressive", action="store_true")
     parser.add_argument("--melody", action="store_true")
+    parser.add_argument("--classic", action="store_true")
+    parser.add_argument("--target-spacing", type=float, default=.3)
     args = parser.parse_args()
-    print(json.dumps(analyze(args.path, args.max_duration, args.expressive, args.melody), allow_nan=False))
+    print(json.dumps(analyze(args.path, args.max_duration, args.expressive, args.melody, args.classic, args.target_spacing), allow_nan=False))
 
 
 if __name__ == "__main__":
