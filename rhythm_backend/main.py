@@ -30,7 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health():
         return {"status": "ok"}
 
-    @app.post("/api/v1/beatmaps", response_model=Beatmap, responses={code: {"model": ErrorResponse} for code in (422, 502, 503, 504)})
+    @app.post("/api/v1/beatmaps", response_model=Beatmap, response_model_exclude_none=True, responses={code: {"model": ErrorResponse} for code in (422, 502, 503, 504)})
     def beatmaps(body: BeatmapRequest):
         if not capacity.acquire(blocking=False):
             raise ProcessingError("busy", "The server is processing another video. Retry shortly.", 503)

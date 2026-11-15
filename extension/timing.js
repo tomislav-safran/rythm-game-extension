@@ -3,6 +3,7 @@
 (() => {
   const LEAD_SECONDS = 2;
   const TRAIL_SECONDS = 0.16;
+  const MAX_HOLD_SECONDS = 2;
 
   function videoIdFromUrl(value) {
     try {
@@ -26,6 +27,9 @@
         throw new Error("The backend returned invalid notes.");
       }
       previous = note.time_seconds;
+      if (note.duration_seconds != null && (!Number.isFinite(note.duration_seconds) || note.duration_seconds <= 0 || note.duration_seconds > MAX_HOLD_SECONDS || note.time_seconds + note.duration_seconds > data.duration_seconds + 1e-6)) {
+        throw new Error("The backend returned an invalid hold note.");
+      }
     }
     return data;
   }
@@ -41,16 +45,16 @@
   }
 
   function visibleNotes(notes, currentTime) {
-    const first = lowerBound(notes, currentTime - TRAIL_SECONDS);
+    const first = lowerBound(notes, currentTime - MAX_HOLD_SECONDS - TRAIL_SECONDS);
     const last = lowerBound(notes, currentTime + LEAD_SECONDS);
-    return notes.slice(first, last);
+    return notes.slice(first, last).filter(note => note.time_seconds + (note.duration_seconds || 0) >= currentTime - TRAIL_SECONDS);
   }
 
   function noteY(noteTime, currentTime, top, target) {
     return target - ((noteTime - currentTime) / LEAD_SECONDS) * (target - top);
   }
 
-  const api = { LEAD_SECONDS, TRAIL_SECONDS, videoIdFromUrl, validateBeatmap, lowerBound, visibleNotes, noteY };
+  const api = { LEAD_SECONDS, TRAIL_SECONDS, MAX_HOLD_SECONDS, videoIdFromUrl, validateBeatmap, lowerBound, visibleNotes, noteY };
   globalThis.RhythmTiming = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();

@@ -51,13 +51,13 @@ def test_request_gap_override_does_not_change_server_default(monkeypatch):
     monkeypatch.setattr(main, "generate_beatmap", generate)
     settings = Settings(min_note_gap_seconds=0.7)
     with TestClient(main.create_app(settings)) as client:
-        for extra in ({"min_note_gap_seconds": 0.15, "selection_mode": "spacing"}, {}, {"selection_mode": "mixed"}):
+        for extra in ({"min_note_gap_seconds": 0.15, "selection_mode": "spacing"}, {}, {"selection_mode": "expressive"}):
             assert client.post("/api/v1/beatmaps", json={"video_id": "dQw4w9WgXcQ", **extra}).status_code == 200
         for invalid in (0, 0.05, 1.05, "NaN", "Infinity", "bad"):
             assert client.post("/api/v1/beatmaps", json={"video_id": "dQw4w9WgXcQ", "min_note_gap_seconds": invalid}).status_code == 422
         assert client.post("/api/v1/beatmaps", json={"video_id": "dQw4w9WgXcQ", "selection_mode": "invalid"}).status_code == 422
     assert gaps == [0.15, 0.7, 0.7]
-    assert modes == ["spacing", "musical", "mixed"]
+    assert modes == ["spacing", "mixed", "expressive"]
     assert settings.min_note_gap_seconds == 0.7
 
 
@@ -112,16 +112,16 @@ def test_smaller_gap_preserves_short_runs_of_attacks():
     assert all(b.time_seconds - a.time_seconds >= 0.5 for a, b in zip(sparse, sparse[1:]))
 
 
-def test_musical_flow_keeps_a_strong_close_pair_at_comparable_count():
+def test_mixed_accents_keeps_a_strong_close_pair_at_comparable_count():
     onsets = [1, 1.15, 2, 3]
     strengths = [10, 9, 5, 4]
     strict = map_notes(onsets, 4, .5, strengths=strengths, mode="spacing")
-    musical = map_notes(onsets, 4, .5, strengths=strengths)
-    assert len(musical) == len(strict) == 3
-    assert [note.time_seconds for note in musical] == [1, 1.15, 2]
+    mixed = map_notes(onsets, 4, .5, strengths=strengths)
+    assert len(mixed) == len(strict) == 3
+    assert [note.time_seconds for note in mixed] == [1, 1.15, 2]
 
 
-def test_musical_flow_preserves_quiet_passage_accents():
+def test_mixed_accents_preserves_quiet_passage_accents():
     onsets = [1, 2, 3, 9, 10, 11]
     notes = map_notes(onsets, 12, .3, strengths=[.1, .15, .1, 10, 15, 10])
     assert any(note.time_seconds < 4 for note in notes)
@@ -129,13 +129,13 @@ def test_musical_flow_preserves_quiet_passage_accents():
     assert len(notes) == len(map_notes(onsets, 12, .3, strengths=[.1, .15, .1, 10, 15, 10], mode="spacing"))
 
 
-def test_musical_flow_merges_duplicate_attacks_across_passage_boundary():
+def test_mixed_accents_merges_duplicate_attacks_across_passage_boundary():
     notes = map_notes([3.99, 4.01, 5, 6], 8, .1, strengths=[10, 9, 7, 7])
     times = [note.time_seconds for note in notes]
     assert times == [3.99, 5, 6]
 
 
-@pytest.mark.parametrize("mode", ["musical", "spacing"])
+@pytest.mark.parametrize("mode", ["mixed", "expressive", "spacing"])
 def test_playability_limits_tight_pairs_and_dense_bursts(mode):
     onsets = [1 + index * .04 for index in range(60)]
     strengths = [5 + index % 4 for index in range(len(onsets))]
@@ -307,3 +307,16 @@ def test_invalid_configuration(monkeypatch):
     monkeypatch.setenv("MAX_DURATION_SECONDS", "nan")
     with pytest.raises(ValueError):
         Settings.from_env()
+
+
+def test_hold_response_keeps_duration_and_tap_response_omits_it(monkeypatch):
+    from rhythm_backend.models import Note
+
+    def generate(video_id, settings):
+        return Beatmap(video_id=video_id, duration_seconds=3, notes=[Note(time_seconds=1, lane=0, duration_seconds=.8), Note(time_seconds=2, lane=1)])
+
+    monkeypatch.setattr(main, "generate_beatmap", generate)
+    with TestClient(main.create_app(Settings())) as client:
+        response = client.post("/api/v1/beatmaps", json={"video_id": "dQw4w9WgXcQ", "selection_mode": "expressive"})
+    assert response.status_code == 200
+    assert response.json()["notes"] == [{"time_seconds": 1, "lane": 0, "duration_seconds": .8}, {"time_seconds": 2, "lane": 1}]

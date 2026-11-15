@@ -33,7 +33,7 @@ const path = require("node:path");
     }
     const beatmap = {
       video_id: "dQw4w9WgXcQ", duration_seconds: 60,
-      notes: [{ time_seconds: 10, lane: 0 }, { time_seconds: 10.7, lane: 1 }, { time_seconds: 11.4, lane: 2 }],
+      notes: [{ time_seconds: 10, lane: 0, duration_seconds: 1 }, { time_seconds: 10.7, lane: 1 }, { time_seconds: 11.4, lane: 2 }],
     };
     assert.deepEqual(await page.evaluate(beatmap => sendRhythm({ type: "RHYTHM_START", beatmap }), beatmap), { ok: true });
     await page.waitForTimeout(80);
@@ -69,6 +69,17 @@ const path = require("node:path");
     const paused = await centers();
     await page.waitForTimeout(40);
     assert.ok(closeCenters(await centers(), paused));
+
+    await page.evaluate(() => { document.querySelector("video").currentTime = 10.5; });
+    await page.waitForTimeout(40);
+    const receptorAlpha = () => page.evaluate(() => document.querySelector("#rhythm-overlay").shadowRoot.querySelector("canvas").getContext("2d").getImageData(360, 432, 1, 1).data[3]);
+    assert.ok(await receptorAlpha() > 150);
+    await page.screenshot({ path: ".browser-check/hold-preview.png" });
+    await page.evaluate(() => { document.querySelector("video").currentTime = 11.3; });
+    await page.waitForTimeout(40);
+    assert.ok(await receptorAlpha() < 150);
+    await page.evaluate(() => { document.querySelector("video").currentTime = 9; });
+    await page.waitForTimeout(40);
     await page.evaluate(() => { document.querySelector("video").currentTime = 10; });
     await page.waitForTimeout(40);
     assert.ok(!closeCenters(await centers(), paused));
@@ -119,7 +130,7 @@ const path = require("node:path");
     });
     let outcome = "success";
     let expectedGap = 0.3;
-    let expectedMode = "musical";
+    let expectedMode = "mixed";
     const requestedGaps = [];
     await control.route("http://localhost:8080/api/v1/beatmaps", async route => {
       const headers = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "Content-Type" };
@@ -130,11 +141,16 @@ const path = require("node:path");
       if (outcome === "stale") await page.evaluate(() => history.pushState({}, "", "/watch?v=aaaaaaaaaaa"));
       return route.fulfill({
         status: outcome === "busy" ? 503 : 200, headers, contentType: "application/json",
-        body: JSON.stringify(outcome === "busy" ? { error: { message: "The server is processing another video. Retry shortly." } } : beatmap),
+        body: JSON.stringify(outcome === "busy" ? { error: { message: "The server is processing another video. Retry shortly." } } : expectedMode === "expressive" ? beatmap : { ...beatmap, notes: beatmap.notes.map(({ duration_seconds, ...note }) => note) }),
       });
     });
     await control.goto("http://rhythm.test/control.html?tab=1");
     await control.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready to prepare"));
+    await control.evaluate(() => localStorage.setItem("rhythm.selectionMode", "musical"));
+    await control.reload();
+    await control.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready to prepare"));
+    assert.equal(await control.locator("#mode").inputValue(), "mixed");
+    assert.equal(await control.evaluate(() => localStorage.getItem("rhythm.selectionMode")), "mixed");
     await control.locator("#start").click();
     await control.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Ready. 3 notes"));
     assert.equal(await page.locator("#rhythm-overlay").count(), 1);
@@ -155,12 +171,12 @@ const path = require("node:path");
     await control.reload();
     await control.waitForFunction(() => document.querySelector("#gap").value === "0.15");
     assert.equal(await control.locator("#gap-value").textContent(), "0.15 s");
-    expectedMode = "mixed";
-    await control.locator("#mode").selectOption("mixed");
+    expectedMode = "expressive";
+    await control.locator("#mode").selectOption("expressive");
     await control.locator("#start").click();
     await control.waitForFunction(() => document.querySelector("#status").textContent.includes("0.15 s target spacing"));
     await control.reload();
-    await control.waitForFunction(() => document.querySelector("#mode").value === "mixed");
+    await control.waitForFunction(() => document.querySelector("#mode").value === "expressive");
     expectedMode = "spacing";
     await control.locator("#mode").selectOption("spacing");
     assert.equal(await control.locator("#gap-label").textContent(), "Minimum note gap");

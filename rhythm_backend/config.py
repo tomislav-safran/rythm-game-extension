@@ -9,7 +9,7 @@ class Settings:
     analysis_timeout_seconds: float = 120
     max_download_bytes: int = 50_000_000
     min_note_gap_seconds: float = 0.3
-    selection_mode: str = "musical"
+    selection_mode: str = "mixed"
     cors_origins: tuple[str, ...] = ()
 
     @classmethod

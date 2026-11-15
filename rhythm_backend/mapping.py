@@ -4,7 +4,7 @@ from bisect import bisect_left, bisect_right
 from statistics import median
 
 from .models import Note
-from .parts import coherent_groups
+from .expression import expressive_notes
 
 
 MIN_TAP_INTERVAL = .12
@@ -90,7 +90,7 @@ def beat_bonus(time: float, beats: list[float]) -> float:
     return 1 + max(weight * max(0, 1 - abs(time - (start + fraction * (end - start))) / .075) for fraction, weight in subdivisions)
 
 
-def musical_times(candidates: list[tuple[float, float]], target_gap: float, beats: list[float], band_events: list[dict] | None = None) -> list[float]:
+def mixed_times(candidates: list[tuple[float, float]], target_gap: float, beats: list[float]) -> list[float]:
     # Use the old selector's COUNT to keep A/B comparisons at similar density.
     # Its timestamps never veto close notes in the musical selector.
     budget = len(spaced_times(candidates, target_gap))
@@ -107,7 +107,6 @@ def musical_times(candidates: list[tuple[float, float]], target_gap: float, beat
     passage_length = min(6, max(2, period * 8)) if beats else 4
     times = [time for time, _ in candidates]
     groups: dict[int, list[tuple[float, float]]] = {}
-    anchors: dict[int, list[tuple[float, float]]] = {}
     for time, strength in candidates:
         local = [value for _, value in candidates[bisect_left(times, time - 2):bisect_right(times, time + 2)]]
         baseline = median(local)
@@ -120,19 +119,6 @@ def musical_times(candidates: list[tuple[float, float]], target_gap: float, beat
         if beats:
             score *= beat_bonus(time, beats)
         groups.setdefault(int(time / passage_length), []).append((time, score))
-        if strength >= baseline * 2 and strength >= peak * .8:
-            anchors.setdefault(int(time / passage_length), []).append((time, 3.1 + .2 * min(3, strength / baseline)))
-
-    if band_events:
-        focused = coherent_groups(band_events, passage_length)
-        for key, group in focused.items():
-            # Beat phase supports the chosen part; it never replaces attacks.
-            groups[key] = [(round(time, 6), score * (beat_bonus(time, beats) if beats else 1)) for time, score in group]
-            # A truly prominent full-band accent remains eligible even if its
-            # source differs from the passage's chosen frequency stream.
-            for time, score in anchors.get(key, []):
-                if all(abs(time - existing) >= .06 for existing, _ in groups[key]):
-                    groups[key].append((time, score))
 
     available = sum(len(group) for group in groups.values())
     if not available:
@@ -158,11 +144,11 @@ def map_notes(
     onsets: list[float], duration: float, min_gap: float,
     strengths: list[float] | None = None,
     beats: list[float] | None = None,
-    mode: str = "musical",
-    band_events: list[dict] | None = None,
+    mode: str = "mixed",
+    features: list[dict] | None = None,
 ) -> list[Note]:
     """Select musical attacks at a target density, with a strict-gap A/B option."""
-    if mode not in {"musical", "mixed", "spacing"}:
+    if mode not in {"mixed", "expressive", "spacing"}:
         raise ValueError("Unknown note selection mode")
     weighted = strengths if strengths is not None else [1.0] * len(onsets)
     candidates = []
@@ -175,6 +161,7 @@ def map_notes(
     if not candidates:
         return []
     candidates.sort()
-    valid_events = [event for event in band_events or [] if 0 <= event["time_seconds"] < duration]
-    selected = spaced_times(candidates, min_gap) if mode == "spacing" else musical_times(candidates, min_gap, beats or [], valid_events if mode == "musical" else None)
+    selected = spaced_times(candidates, min_gap) if mode == "spacing" else mixed_times(candidates, min_gap, beats or [])
+    if mode == "expressive" and features:
+        return expressive_notes(selected, features, duration)
     return assign_lanes(selected)

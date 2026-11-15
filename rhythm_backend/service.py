@@ -26,7 +26,7 @@ def analyze_pcm(path: Path, settings: Settings) -> dict:
     result = run_process([
         sys.executable, "-m", "rhythm_backend.analysis", str(path),
         "--max-duration", str(settings.max_duration_seconds),
-    ], settings.analysis_timeout_seconds, "analysis")
+    ] + (["--expressive"] if settings.selection_mode == "expressive" else []), settings.analysis_timeout_seconds, "analysis")
     try:
         data = json.loads(result.stdout)
         if data.get("too_long"):
@@ -35,9 +35,9 @@ def analyze_pcm(path: Path, settings: Settings) -> dict:
         notes = map_notes(
             data["onsets"], duration, settings.min_note_gap_seconds,
             strengths=data["strengths"], beats=data["beats"], mode=settings.selection_mode,
-            band_events=data["band_events"],
+            features=data.get("note_features"),
         )
-        return {"duration_seconds": duration, "notes": [note.model_dump() for note in notes]}
+        return {"duration_seconds": duration, "notes": [note.model_dump(exclude_none=True) for note in notes]}
     except (ValueError, KeyError, TypeError) as exc:
         raise ProcessingError("analysis_failed", "Audio analysis returned invalid data.") from exc
 

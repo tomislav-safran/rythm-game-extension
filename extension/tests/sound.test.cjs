@@ -76,3 +76,17 @@ test("click scheduling follows playback speed and cancels on pause", () => {
     assert.ok(f.stops.some(at => at === undefined));
   } finally { f.sound.dispose(); }
 });
+
+test("hold release does not create an extra click", () => {
+  const f = fixture();
+  try {
+    f.sound.notes[0].duration_seconds = 1;
+    f.sound.setEnabled(true);
+    f.sound.tick();
+    const count = f.starts.length;
+    f.video.currentTime = 1.98;
+    f.video.dispatchEvent(new Event("seeked"));
+    f.sound.tick();
+    assert.equal(f.starts.length, count);
+  } finally { f.sound.dispose(); }
+});

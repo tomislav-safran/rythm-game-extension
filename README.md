@@ -20,44 +20,51 @@ Open http://localhost:8080/docs for the interactive API. `GET /health` is a live
 ```sh
 curl -X POST http://localhost:8080/api/v1/beatmaps \
   -H 'Content-Type: application/json' \
-  -d '{"video_id":"dQw4w9WgXcQ","min_note_gap_seconds":0.3,"selection_mode":"musical"}'
+  -d '{"video_id":"dQw4w9WgXcQ","min_note_gap_seconds":0.3,"selection_mode":"mixed"}'
 ```
 
 Response: `video_id`, decoded `duration_seconds`, and `notes` containing
 `time_seconds` and `lane`. Times are relative to the source timeline; leading
 silence is preserved. Silent audio produces an empty map. Notes are sorted.
-Notes pick random available lanes (0, 1, or 2). A lane cannot repeat within
+Baseline notes pick random available lanes (0, 1, or 2). A lane cannot repeat within
 250 ms; regenerating a map can produce a different lane sequence.
 Generation detects actual attacks using spectral flux and local RMS energy.
-The default **Musical flow** selector detects attacks independently in low
-(below 250 Hz), mid (250–2200 Hz), and high (above 2200 Hz) mel-frequency bands.
-These are frequency ranges, not isolated instruments or a vocal transcript.
-Band energy uses A-weighting as a salience heuristic so raw bass power does not
-automatically win. Max-filtered spectral flux reduces vibrato-triggered candidates.
-Each passage scores audible streams for attack contrast, activity, and regularity;
-a continuity penalty discourages changing streams for small score differences.
-An articulated part can outrank a constant repeating layer, while a steady pulse
-remains valid when it is the only clear stream. Sparse or inaudible band evidence
-falls back to the previous mixed-accent selector. Local scoring preserves quieter
-sections instead of comparing every hit against the chorus.
+The default **Mixed accents (baseline)** selector ranks full-band attacks by local
+strength within short passages. Local scoring preserves quieter sections instead
+of comparing every hit against the chorus.
 When a credible pulse is found, alignment with beats and subdivisions provides
 a small scoring bonus. Strong syncopation is still allowed, timestamps are never
-snapped, and no notes are invented from the beat grid. Exceptionally prominent
-full-band accents can still compete even when outside the chosen stream.
+snapped, and no notes are invented from the beat grid. The rejected frequency-stream
+experiment has been removed.
 
-Choose `selection_mode: "mixed"` for **Mixed accents (previous)**, the earlier
-musical-flow version. It ranks full-band attacks without tracking frequency parts,
-allowing an A/B comparison at roughly the same density. All modes share the
-playability safeguards and random available-lane assignment.
+Choose `selection_mode: "expressive"` for **Tone lanes + holds (test)**. It uses
+exactly the same selected note starts as Mixed accents, then adds:
+
+- **Sound-family lanes:** short, background-subtracted audio windows provide
+  normalized pitch-class and spectral-shape signatures. Similar signatures prefer
+  the same lane; different signatures prefer another lane. Safety and availability
+  take priority, so fast repeats may alternate lanes. This is a heuristic for sound
+  similarity, not instrument identification or accurate polyphonic transcription.
+- **Holds:** a stable, concentrated tonal component with a clear attack and
+  sustained energy can become a 0.45–2.00 second hold. Short percussive sounds stay
+  taps. Holds stop before repeated similar hits, reserve their lane through release,
+  and shorten or become taps if a later onset needs that lane. At most one hold is
+  active at once. No selected onset is removed or moved to make room for a hold.
+
+Hold notes add optional `duration_seconds`; tap responses omit that property.
+For example, `{ "time_seconds": 5.2, "lane": 1, "duration_seconds": 0.8 }`.
+The overlay shows a tail, a pinned head while active, and a release-progress ring.
+Extra descriptor analysis runs only for the test mode, using bounded local windows.
+It does not use transcripts, source separation, or song-specific rules.
 
 The previous strict-gap selector supplies a reference note count for the chosen
-slider value. Musical flow redistributes that count across passages in proportion
+slider value. Mixed accents redistributes that count across passages in proportion
 to their candidate attacks, keeping the most salient notes within each passage.
 This lets strong close pairs and short bursts survive while holding overall
 density roughly comparable. Duplicate detections within 35 ms are merged before
 ranking. A final playability guard in both modes requires at least 120 ms
 between taps and permits at most four notes in any interval shorter than 750 ms.
-Musical flow tries the next-ranked candidate when a hit is unsafe, but may return
+The selector tries the next-ranked candidate when a hit is unsafe, but may return
 fewer notes when the quota cannot be filled safely. Attack times are never moved.
 These are conservative prototype limits, not a guarantee of comfort for every player.
 Passages span eight estimated beats (clamped to 2–6 seconds), or four seconds
@@ -72,9 +79,9 @@ toward its attack's beginning, without trimming silence or applying a global off
 
 The optional request field `min_note_gap_seconds` accepts 0.10–1.00 seconds.
 Omitting it (or passing null) uses the server's `MIN_NOTE_GAP_SECONDS` setting,
-which defaults to 0.30. In musical mode this controls the density reference,
+which defaults to 0.30. In mixed and expressive modes this controls the density reference,
 not a hard lower bound on every interval; in spacing mode it is a hard gap.
-`selection_mode` accepts `musical` (default), `mixed`, or `spacing`. Each request applies
+`selection_mode` accepts `mixed` (default), `expressive`, or `spacing`. Each request applies
 its own settings without changing the server default. The extension remembers
 your choices and sends them when
 you click **Start overlay** or **Recalculate overlay**. Recalculation performs a
