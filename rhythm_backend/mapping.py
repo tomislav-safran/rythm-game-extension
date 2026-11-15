@@ -90,10 +90,11 @@ def beat_bonus(time: float, beats: list[float]) -> float:
     return 1 + max(weight * max(0, 1 - abs(time - (start + fraction * (end - start))) / .075) for fraction, weight in subdivisions)
 
 
-def mixed_times(candidates: list[tuple[float, float]], target_gap: float, beats: list[float]) -> list[float]:
+def mixed_times(candidates: list[tuple[float, float]], target_gap: float, beats: list[float], budget: int | None = None) -> list[float]:
     # Use the old selector's COUNT to keep A/B comparisons at similar density.
     # Its timestamps never veto close notes in the musical selector.
-    budget = len(spaced_times(candidates, target_gap))
+    if budget is None:
+        budget = len(spaced_times(candidates, target_gap))
     unique = []
     for time, strength in sorted(candidates, key=lambda item: (-item[1], item[0])):
         position = bisect_left(unique, (time,))
@@ -140,15 +141,49 @@ def mixed_times(candidates: list[tuple[float, float]], target_gap: float, beats:
     return selected
 
 
+def rhythm_melody_times(rhythm, melodic, target_gap, beats):
+    if not melodic:
+        return mixed_times(rhythm, target_gap, beats) if rhythm else []
+    # Share a density budget, rather than adding two full charts together.
+    # A melodic-only passage can supply its own budget if attacks are scarce.
+    budget = max(len(spaced_times(source, target_gap)) for source in (rhythm, melodic))
+
+    def comparable(source, preference):
+        times = [time for time, _ in source]
+        result = []
+        for time, strength in source:
+            local = [value for _, value in source[bisect_left(times, time - 2):bisect_right(times, time + 2)]]
+            # Separate local normalization stops loud drums drowning out the
+            # harmonic detector. Reject weak residue before normalization.
+            if strength < max(median(local) * .35, max(local) * .08):
+                continue
+            score = (min(3, strength / median(local)) ** .5 + strength / max(local)) * preference
+            result.append((time, score))
+        return result
+
+    combined = comparable(rhythm, 1)
+    for time, strength in comparable(melodic, 1.5):
+        position = bisect_left(combined, (time,))
+        nearest = min((index for index in (position - 1, position) if 0 <= index < len(combined)), key=lambda index: abs(combined[index][0] - time), default=None)
+        if nearest is not None and abs(combined[nearest][0] - time) < .06:
+            # Preserve the existing attack timestamp when both detectors hear it.
+            at, old = combined[nearest]
+            combined[nearest] = (at, max(old, strength))
+        else:
+            combined.insert(position, (time, strength))
+    return mixed_times(combined, target_gap, beats, budget) if combined else []
+
+
 def map_notes(
     onsets: list[float], duration: float, min_gap: float,
     strengths: list[float] | None = None,
     beats: list[float] | None = None,
     mode: str = "mixed",
     features: list[dict] | None = None,
+    melody_events: list[dict] | None = None,
 ) -> list[Note]:
     """Select musical attacks at a target density, with a strict-gap A/B option."""
-    if mode not in {"mixed", "expressive", "spacing"}:
+    if mode not in {"mixed", "expressive", "melody", "spacing"}:
         raise ValueError("Unknown note selection mode")
     weighted = strengths if strengths is not None else [1.0] * len(onsets)
     candidates = []
@@ -158,10 +193,22 @@ def map_notes(
         time = round(time, 6)
         if 0 <= time < duration:
             candidates.append((time, strength))
-    if not candidates:
+    melodic = []
+    if mode == "melody":
+        for event in melody_events or []:
+            time, strength = event["time_seconds"], event["strength"]
+            if math.isfinite(time) and math.isfinite(strength) and strength > 0:
+                time = round(time, 6)
+                if 0 <= time < duration:
+                    melodic.append((time, strength))
+        melodic.sort()
+    if not candidates and not melodic:
         return []
     candidates.sort()
-    selected = spaced_times(candidates, min_gap) if mode == "spacing" else mixed_times(candidates, min_gap, beats or [])
-    if mode == "expressive" and features:
+    if mode == "melody":
+        selected = rhythm_melody_times(candidates, melodic, min_gap, beats or [])
+    else:
+        selected = spaced_times(candidates, min_gap) if mode == "spacing" else mixed_times(candidates, min_gap, beats or [])
+    if mode in {"expressive", "melody"} and features:
         return expressive_notes(selected, features)
     return assign_lanes(selected)

@@ -23,10 +23,11 @@ def analyze_local(path: Path, settings: Settings) -> dict:
 
 
 def analyze_pcm(path: Path, settings: Settings) -> dict:
+    flags = {"expressive": ["--expressive"], "melody": ["--melody"]}.get(settings.selection_mode, [])
     result = run_process([
         sys.executable, "-m", "rhythm_backend.analysis", str(path),
         "--max-duration", str(settings.max_duration_seconds),
-    ] + (["--expressive"] if settings.selection_mode == "expressive" else []), settings.analysis_timeout_seconds, "analysis")
+    ] + flags, settings.analysis_timeout_seconds, "analysis")
     try:
         data = json.loads(result.stdout)
         if data.get("too_long"):
@@ -36,6 +37,7 @@ def analyze_pcm(path: Path, settings: Settings) -> dict:
             data["onsets"], duration, settings.min_note_gap_seconds,
             strengths=data["strengths"], beats=data["beats"], mode=settings.selection_mode,
             features=data.get("note_features"),
+            melody_events=data.get("melody_events"),
         )
         return {"duration_seconds": duration, "notes": [note.model_dump() for note in notes]}
     except (ValueError, KeyError, TypeError) as exc:

@@ -7,7 +7,7 @@ import librosa
 import numpy as np
 
 
-def analyze(path: Path, max_duration: float, expressive: bool = False) -> dict:
+def analyze(path: Path, max_duration: float, expressive: bool = False, melody: bool = False) -> dict:
     sample_rate = 22050
     audio = np.fromfile(path, dtype="<f4")
     duration = len(audio) / sample_rate
@@ -46,9 +46,15 @@ def analyze(path: Path, max_duration: float, expressive: bool = False) -> dict:
     _, beats = librosa.beat.beat_track(onset_envelope=envelope, sr=sample_rate, hop_length=hop, trim=False)
     beat_times = librosa.frames_to_time(beats, sr=sample_rate, hop_length=hop)
     result = {"duration_seconds": duration, "onsets": times.tolist(), "strengths": strengths, "beats": beat_times.tolist()}
-    if expressive:
+    if melody:
+        from .melody_analysis import melodic_events
+        result["melody_events"] = melodic_events(audio, sample_rate)
+    if expressive or melody:
         from .expression_analysis import describe_notes
-        result["note_features"] = describe_notes(audio, sample_rate, times.tolist())
+        feature_times = sorted(set(times.tolist()) | {
+            event["time_seconds"] for event in result.get("melody_events", [])
+        })
+        result["note_features"] = describe_notes(audio, sample_rate, feature_times)
     return result
 
 
@@ -57,8 +63,9 @@ def main():
     parser.add_argument("path", type=Path)
     parser.add_argument("--max-duration", type=float, required=True)
     parser.add_argument("--expressive", action="store_true")
+    parser.add_argument("--melody", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(analyze(args.path, args.max_duration, args.expressive), allow_nan=False))
+    print(json.dumps(analyze(args.path, args.max_duration, args.expressive, args.melody), allow_nan=False))
 
 
 if __name__ == "__main__":

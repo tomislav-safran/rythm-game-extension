@@ -50,6 +50,22 @@ All notes are taps, represented by `time_seconds` and `lane`.
 Extra descriptor analysis runs only for the test mode, using bounded local windows.
 It does not use transcripts, source separation, or song-specific rules.
 
+Choose `selection_mode: "melody"` for **Rhythm + melody (test)**. It keeps the
+existing attack detector and adds harmonic spectral changes after percussion
+suppression (HPSS). Prominent partials, harmonic energy checks, and frequency
+max filtering reduce drum residue and vibrato detections. New partials must persist
+roughly 50–100 ms to reject brief separation artifacts. This is an experimental
+way to find softer pitched changes, not lead-instrument isolation or transcription.
+
+Rhythm and melodic candidates are normalized separately in local windows so loud
+drums cannot automatically outrank quieter pitched events. The combined chart
+shares the larger of the two individual density budgets, rather than adding both
+charts together. Detections within 60 ms merge at the existing attack timestamp;
+other candidates keep their detected timing. The same playability limits and
+tone-based lane grouping apply. All notes remain taps. Analysis takes longer;
+HPSS runs in 30-second cores with one second of context to bound memory. No model
+downloads or new dependencies are required. Mixed accents remains the default.
+
 The previous strict-gap selector supplies a reference note count for the chosen
 slider value. Mixed accents redistributes that count across passages in proportion
 to their candidate attacks, keeping the most salient notes within each passage.
