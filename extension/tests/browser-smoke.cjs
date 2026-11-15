@@ -184,6 +184,7 @@ const path = require("node:path");
     expectedMode = "phrases";
     await control.locator("#mode").selectOption("phrases");
     assert.match(await control.locator("#gap-hint").textContent(), /Fixed sound groups/);
+    assert.match(await control.locator("#gap-hint").textContent(), /Mixed accents detection and density/);
     await control.locator("#start").click();
     await control.waitForFunction(() => document.querySelector("#status").textContent.includes("0.15 s target spacing"));
     await control.reload();

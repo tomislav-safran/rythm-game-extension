@@ -75,21 +75,23 @@ solos easier to follow, but can leave sparse or empty passages. Harmonic separat
 is approximate: chords, accompaniment, or ringing percussion can still contribute
 candidates, so this is not an isolated lead melody.
 
-Choose `selection_mode: "phrases"` for **Phrase flow (test)**. It reuses both
-detectors and plans a focus (rhythmic attacks or harmonic changes) across short
-passages. A bounded beam search rewards clear events and related timing gaps,
-compares alternative playable sequences, and discourages frequent focus changes.
-The focus can change when a part ends or after a rest. It identifies detector
-streams, not individual instruments. Planning windows approximate eight beats
-when timing is credible (bounded to 2–6 seconds), otherwise four seconds; they
-are not inferred musical phrase boundaries. No event is invented or snapped.
+Choose `selection_mode: "phrases"` for **Mixed accents + flow (test)**. This is
+Mixed accents' original full-mix attack detection, 35 ms deduplication, local
+salience scoring, credible beat bonus, and per-passage density budget. The
+harmonic-change detector is not run or consulted in this mode. Candidate times
+and their rankings come from exactly the same preparation as Mixed accents.
 
-Target spacing sets an average note capacity for each window, rather than the
-old greedy selector's count. This allows a short run to use surrounding space;
-density may differ from other modes at the same slider value. Tap and burst
-safety applies during sequence selection, including across planning boundaries.
+A bounded beam search compares playable note sequences within that budget,
+rewarding related timing gaps and coherent runs. It softly favors staying with
+one sound family across passages; other families remain eligible so a clearly
+stronger accent can still be represented. This focus is a heuristic for sound
+similarity, not an instrument stem. Tap and burst safety applies during selection,
+including across planning boundaries. No event is invented or snapped. Note
+choices can differ from the greedy baseline, but the density reference and
+passage quotas are shared. Planning windows are the same approximate eight-beat
+windows (2–6 seconds) or four-second fallback used by Mixed accents.
 
-Phrase flow also fits up to three fixed sound families using candidate descriptors
+Mixed accents + flow also fits up to three fixed sound families using candidate descriptors
 from the entire song. Deterministic spherical clustering combines pitch-class
 and spectral-shape similarity; families are ordered from darker to brighter
 spectral character, left to right. This is not three instrument stems or an exact
@@ -97,7 +99,8 @@ low/middle/high pitch split. Recurring sounds prefer their fixed family lane,
 with a different available lane only when the 250 ms cooldown requires it.
 The family fit uses all candidate descriptors, so changing density does not
 reassign the families. Missing descriptors use a deterministic fallback.
-All previous modes and the default remain available unchanged; no holds are added.
+The previous `phrases` selection now uses this baseline; saved choices keep
+working under the new label. Other modes and the default remain unchanged.
 
 The previous strict-gap selector supplies a reference note count for the chosen
 slider value. Mixed accents redistributes that count across passages in proportion

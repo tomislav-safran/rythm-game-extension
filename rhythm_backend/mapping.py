@@ -90,7 +90,9 @@ def beat_bonus(time: float, beats: list[float]) -> float:
     return 1 + max(weight * max(0, 1 - abs(time - (start + fraction * (end - start))) / .075) for fraction, weight in subdivisions)
 
 
-def mixed_times(candidates: list[tuple[float, float]], target_gap: float, beats: list[float], budget: int | None = None) -> list[float]:
+def mixed_passages(candidates: list[tuple[float, float]], target_gap: float, beats: list[float], budget: int | None = None):
+    if not candidates:
+        return {}, {}, [], 0
     # Use the old selector's COUNT to keep A/B comparisons at similar density.
     # Its timestamps never veto close notes in the musical selector.
     if budget is None:
@@ -123,13 +125,18 @@ def mixed_times(candidates: list[tuple[float, float]], target_gap: float, beats:
 
     available = sum(len(group) for group in groups.values())
     if not available:
-        return []
+        return {}, {}, beats, period
     budget = min(budget, available)
     exact = {key: budget * len(group) / available for key, group in groups.items()}
     quotas = {key: math.floor(value) for key, value in exact.items()}
     remainder = budget - sum(quotas.values())
     for key in sorted(groups, key=lambda key: (-(exact[key] - quotas[key]), key))[:remainder]:
         quotas[key] += 1
+    return groups, quotas, beats, period
+
+
+def mixed_times(candidates: list[tuple[float, float]], target_gap: float, beats: list[float], budget: int | None = None) -> list[float]:
+    groups, quotas, _, _ = mixed_passages(candidates, target_gap, beats, budget)
     selected = []
     counts = {key: 0 for key in groups}
     ranked = [(time, score, key) for key, group in groups.items() for time, score in group]
@@ -194,7 +201,7 @@ def map_notes(
         if 0 <= time < duration:
             candidates.append((time, strength))
     melodic = []
-    if mode in {"melody", "melody_only", "phrases"}:
+    if mode in {"melody", "melody_only"}:
         for event in melody_events or []:
             time, strength = event["time_seconds"], event["strength"]
             if math.isfinite(time) and math.isfinite(strength) and strength > 0:
@@ -208,7 +215,7 @@ def map_notes(
     if mode == "phrases":
         from .phrase_mapping import phrase_times
         from .song_lanes import song_notes
-        return song_notes(phrase_times(candidates, melodic, min_gap, beats or []), features or [])
+        return song_notes(phrase_times(candidates, min_gap, beats or [], features or []), features or [])
     elif mode == "melody_only":
         # Neither drum candidates nor the drum-derived beat grid influence
         # selection or density. No rhythm fallback in quiet/unpitched passages.

@@ -1,21 +1,21 @@
-"""Small beam searches for passage focus and coherent, playable note sequences."""
+"""Sequence selection and sound-family focus over the Mixed accents baseline."""
 import math
-from bisect import bisect_left
 from dataclasses import dataclass
-from statistics import median
+
+import numpy as np
 
 
 @dataclass(frozen=True)
 class Plan:
     score: float = 0
     times: tuple[float, ...] = ()
-    focus: str = ""
+    focus: int = -1
     block: int = -2
 
 
-def sequence(nodes, budget, previous, period, beats, continue_phrase=True):
+def sequence(nodes, budget, previous, period, continue_phrase=True, families=None, focus=-1):
     # Import here to keep mapping's public dispatcher independent of this mode.
-    from .mapping import beat_bonus, can_add_note
+    from .mapping import can_add_note
 
     beam = [(0., ())]
     for time, salience in nodes:
@@ -36,8 +36,11 @@ def sequence(nodes, budget, previous, period, beats, continue_phrase=True):
                         # rhythms. There is no snapping or invented grid note.
                         mismatch = min(abs(math.log2(interval / earlier) - ratio) for ratio in (-1, 0, 1))
                         continuity += .45 * max(0, 1 - mismatch / .22)
-            grid = (beat_bonus(time, beats) - 1) * .35 if beats else 0
-            next_beam.append((score + salience + continuity + grid, selected + (time,)))
+            # Salience already includes Mixed accents' beat bonus. A small,
+            # stable family preference can break ties without excluding other
+            # sounds or replacing a clearly stronger full-mix accent.
+            family_bonus = .2 if focus >= 0 and (families or {}).get(time) == focus else 0
+            next_beam.append((score + salience + continuity + family_bonus, selected + (time,)))
         # Keep alternative endings/counts so a loud isolated hit cannot erase
         # every path through a quieter complete run. Bound work per passage.
         distinct = {}
@@ -48,55 +51,35 @@ def sequence(nodes, budget, previous, period, beats, continue_phrase=True):
     return max(beam, key=lambda item: (item[0], -len(item[1]), item[1]))
 
 
-def phrase_times(rhythm, melodic, gap, beats):
-    from .mapping import credible_beats
+def phrase_times(candidates, gap, beats, features=None):
+    from .mapping import mixed_passages
+    from .song_lanes import sound_families
 
-    combined = sorted(rhythm + melodic)
-    if not combined:
+    if not candidates:
         return []
-    beats, period = credible_beats(beats, combined)
-    length = min(6., max(2., period * 8)) if beats else 4.
-    origin = beats[0] if beats else 0.
-    groups = {}
-    for focus, source in (("rhythm", rhythm), ("melody", melodic)):
-        source_times = [time for time, _ in source]
-        for time, strength in source:
-            local = [value for _, value in source[bisect_left(source_times, time - 2):bisect_left(source_times, time + 2 + 1e-9)]]
-            middle, peak = median(local), max(local)
-            if strength < max(middle * .35, peak * .08):
-                continue
-            salience = .5 + .5 * min(2., strength / middle) ** .5
-            block = math.floor((time - origin) / length)
-            groups.setdefault(block, {}).setdefault(focus, []).append((time, salience))
+    # Same candidates, deduplication, local ranking, credible beat bonus and
+    # per-passage density allocation as Mixed accents. Only selection changes.
+    groups, quotas, _, period = mixed_passages(candidates, gap, beats)
+    lookup, centers = sound_families(features or [])
+    families = {time: int(np.argmax(np.array(signature) @ centers.T)) for time, signature in lookup.items()} if len(centers) else {}
     plans = [Plan()]
-    for block, sources in sorted(groups.items()):
+    for block, nodes in sorted(groups.items()):
+        if not quotas[block]:
+            continue
         next_plans = []
-        # Spacing is an average capacity for this planning window, never a
-        # hard inter-note gap. Short runs can use the space around them.
-        budget = max(1, round(length / gap))
+        focuses = sorted({families[time] for time, _ in nodes if time in families}) or [-1]
         for plan in plans:
-            for focus, nodes in sources.items():
-                # Collapse detector duplicates before they can earn rewards.
-                unique = []
-                for time, salience in sorted(nodes):
-                    if unique and time - unique[-1][0] < .035:
-                        if salience > unique[-1][1]:
-                            unique[-1] = (time, salience)
-                    else:
-                        unique.append((time, salience))
+            for focus in focuses:
                 # Safety still spans a focus change or a planning boundary.
                 same_phrase = plan.focus == focus and plan.block == block - 1
-                score, selected = sequence(unique, budget, plan.times[-4:], period, beats, same_phrase)
+                score, selected = sequence(nodes, quotas[block], plan.times[-4:], period, same_phrase, families, focus)
                 if not selected:
                     next_plans.append(Plan(plan.score, plan.times, plan.focus, block))
                     continue
                 quality = score / len(selected)
-                coverage = min(1., len(selected) / max(1, min(budget, len(unique))))
-                # Pitched candidates already pass persistence/energy gates.
-                # A small preference lets a clear melodic phrase compete with
-                # a perfectly periodic drum pattern without mixing both.
-                evidence = quality + .2 * coverage + (.10 if focus == "melody" and len(selected) >= 3 else 0)
-                switching = plan.focus and plan.focus != focus and plan.block == block - 1
+                coverage = min(1., len(selected) / quotas[block])
+                evidence = quality + .2 * coverage
+                switching = plan.focus >= 0 and plan.focus != focus and plan.block == block - 1
                 cost = .22 if switching else 0
                 # A long rest provides a natural opportunity to change focus.
                 if plan.times and selected[0] - plan.times[-1] > max(.8, period * 2):

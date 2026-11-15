@@ -13,7 +13,7 @@
 
 Use **Note selection** to compare **Mixed accents (baseline)** (default),
 **Tone lanes (test)**, **Rhythm + melody (test)**, **Melody only (test)**,
-**Phrase flow (test)**, and **Strict spacing**. The rejected frequency-stream
+**Mixed accents + flow (test)**, and **Strict spacing**. The rejected frequency-stream
 mode is removed; a saved selection of that mode migrates to Mixed accents.
 Mixed accents preserves the preferred full-band rhythm with random available lanes.
 Tone lanes keeps exactly the same note starts, grouping similar sounds
@@ -33,12 +33,13 @@ candidates only. It keeps tone lanes and tap safety limits, but may leave gaps
 when no pitched changes are detected. It follows harmonic activity in the mix,
 including accompaniment; it does not isolate the lead guitar or voice.
 
-Phrase flow plans short note sequences and follows either rhythmic attacks or
-pitched changes for a passage, with a preference for staying with that part.
-It keeps close runs when playable and lets the focus change when the evidence
-changes. Its planning windows are approximate, not detected musical phrases.
-Target spacing sets the average capacity of each window, so its density can
-differ from the older modes at the same setting.
+Mixed accents + flow builds on the original Mixed accents detection, salience
+ranking, beat preference, and density budget. It does not use the experimental
+harmonic detector. It adds sequence planning for coherent playable runs and a
+soft preference for following the same sound family across passages, while
+keeping stronger accents from other families eligible. Its planning windows
+are the same approximate passages used by the baseline. Saved Phrase flow
+selections automatically use this revised mode and label.
 
 This mode assigns lanes using up to three sound groups fitted across the whole
 song, ordered from darker to brighter sounds. Similar recurring sounds prefer

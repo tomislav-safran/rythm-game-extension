@@ -31,7 +31,7 @@
       expressive: "The same rhythm, with similar-sound lanes.",
       melody: "Adds pitched changes alongside rhythm, with similar-sound lanes. May take longer.",
       melody_only: "Pitched changes only, with similar-sound lanes. Quiet sections may have no notes.",
-      phrases: "Follows a part through short phrases. Fixed sound groups set the lanes across the song.",
+      phrases: "Mixed accents detection and density, with coherent runs. Fixed sound groups set the lanes across the song.",
     };
     document.querySelector("#gap-hint").textContent = hints[mode.value];
   }
