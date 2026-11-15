@@ -6,6 +6,39 @@ from statistics import median
 from .models import Note
 
 
+MIN_TAP_INTERVAL = .12
+LANE_COOLDOWN = .25
+BURST_WINDOW = .75
+MAX_BURST_NOTES = 4
+
+
+def can_add_note(selected: list[float], time: float) -> bool:
+    """Conservative MVP limits; keep original timestamps and skip unsafe hits."""
+    position = bisect_left(selected, time)
+    if position and time - selected[position - 1] + 1e-9 < MIN_TAP_INTERVAL:
+        return False
+    if position < len(selected) and selected[position] - time + 1e-9 < MIN_TAP_INTERVAL:
+        return False
+    nearby = selected[bisect_right(selected, time - BURST_WINDOW):bisect_left(selected, time + BURST_WINDOW)]
+    nearby.insert(bisect_left(nearby, time), time)
+    return all(nearby[index + MAX_BURST_NOTES] - nearby[index] + 1e-9 >= BURST_WINDOW for index in range(len(nearby) - MAX_BURST_NOTES))
+
+
+def assign_lanes(times: list[float]) -> list[Note]:
+    last_used = [-math.inf] * 3
+    notes = []
+    for time in times:
+        choices = [lane for lane in range(3) if time - last_used[lane] + 1e-9 >= LANE_COOLDOWN]
+        # The global interval guarantees a lane is free. Do not fall back to
+        # an impossible repeat if future selection rules change that invariant.
+        if not choices:
+            continue
+        lane = random.choice(choices)
+        last_used[lane] = time
+        notes.append(Note(time_seconds=time, lane=lane))
+    return notes
+
+
 def spaced_times(candidates: list[tuple[float, float]], gap: float) -> list[float]:
     """Previous strict-gap selector, retained as a comparison and density reference."""
     if not candidates:
@@ -15,10 +48,12 @@ def spaced_times(candidates: list[tuple[float, float]], gap: float) -> list[floa
     for time, strength in sorted(candidates, key=lambda item: (-item[1], item[0])):
         if strength < cutoff:
             continue
-        position = bisect_left(selected, time)
-        if position and time - selected[position - 1] < gap:
+        if not can_add_note(selected, time):
             continue
-        if position < len(selected) and selected[position] - time < gap:
+        position = bisect_left(selected, time)
+        if position and time - selected[position - 1] + 1e-9 < gap:
+            continue
+        if position < len(selected) and selected[position] - time + 1e-9 < gap:
             continue
         selected.insert(position, time)
     return selected
@@ -93,7 +128,15 @@ def musical_times(candidates: list[tuple[float, float]], target_gap: float, beat
     remainder = budget - sum(quotas.values())
     for key in sorted(groups, key=lambda key: (-(exact[key] - quotas[key]), key))[:remainder]:
         quotas[key] += 1
-    return sorted(time for key, group in groups.items() for time, _ in sorted(group, key=lambda item: (-item[1], item[0]))[:quotas[key]])
+    selected = []
+    counts = {key: 0 for key in groups}
+    ranked = [(time, score, key) for key, group in groups.items() for time, score in group]
+    for time, _, key in sorted(ranked, key=lambda item: (-item[1], item[0])):
+        if counts[key] >= quotas[key] or not can_add_note(selected, time):
+            continue
+        selected.insert(bisect_left(selected, time), time)
+        counts[key] += 1
+    return selected
 
 
 def map_notes(
@@ -117,4 +160,4 @@ def map_notes(
         return []
     candidates.sort()
     selected = spaced_times(candidates, min_gap) if mode == "spacing" else musical_times(candidates, min_gap, beats or [])
-    return [Note(time_seconds=time, lane=random.randrange(3)) for time in selected]
+    return assign_lanes(selected)

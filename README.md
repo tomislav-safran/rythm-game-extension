@@ -26,9 +26,8 @@ curl -X POST http://localhost:8080/api/v1/beatmaps \
 Response: `video_id`, decoded `duration_seconds`, and `notes` containing
 `time_seconds` and `lane`. Times are relative to the source timeline; leading
 silence is preserved. Silent audio produces an empty map. Notes are sorted.
-Each note independently picks a random
-lane (0, 1, or 2), so repeated lanes are possible and regenerating a map can
-produce a different lane sequence.
+Notes pick random available lanes (0, 1, or 2). A lane cannot repeat within
+250 ms; regenerating a map can produce a different lane sequence.
 Generation detects actual attacks using spectral flux and local RMS energy.
 The default **Musical flow** selector ranks local accents within short passages,
 preserving quieter sections instead of comparing every hit against the chorus.
@@ -40,7 +39,12 @@ The previous strict-gap selector supplies a reference note count for the chosen
 slider value. Musical flow redistributes that count across passages in proportion
 to their candidate attacks, keeping the most salient notes within each passage.
 This lets strong close pairs and short bursts survive while holding overall
-density roughly comparable. Only duplicate detections within 35 ms are merged.
+density roughly comparable. Duplicate detections within 35 ms are merged before
+ranking. A final playability guard in both modes requires at least 120 ms
+between taps and permits at most four notes in any interval shorter than 750 ms.
+Musical flow tries the next-ranked candidate when a hit is unsafe, but may return
+fewer notes when the quota cannot be filled safely. Attack times are never moved.
+These are conservative prototype limits, not a guarantee of comfort for every player.
 Passages span eight estimated beats (clamped to 2–6 seconds), or four seconds
 when pulse confidence is low. This is an experimental heuristic, not a trained
 human-mapping model; its count and timing tests do not prove musical satisfaction.

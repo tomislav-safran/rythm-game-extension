@@ -135,6 +135,41 @@ def test_musical_flow_merges_duplicate_attacks_across_passage_boundary():
     assert times == [3.99, 5, 6]
 
 
+@pytest.mark.parametrize("mode", ["musical", "spacing"])
+def test_playability_limits_tight_pairs_and_dense_bursts(mode):
+    onsets = [1 + index * .04 for index in range(60)]
+    strengths = [5 + index % 4 for index in range(len(onsets))]
+    notes = map_notes(onsets, 5, .1, strengths=strengths, mode=mode)
+    times = [note.time_seconds for note in notes]
+    assert len(times) >= 4
+    assert all(b - a >= .12 - 1e-9 for a, b in zip(times, times[1:]))
+    assert all(times[index + 4] - times[index] >= .75 - 1e-9 for index in range(len(times) - 4))
+    assert all(any(abs(time - onset) < 1e-6 for onset in onsets) for time in times)
+
+
+def test_stronger_hit_wins_an_unsafe_pair_across_passages():
+    notes = map_notes([3.96, 4.04, 5, 6], 8, .1, strengths=[8, 10, 7, 7])
+    times = [note.time_seconds for note in notes]
+    assert 4.04 in times
+    assert 3.96 not in times
+    assert times == sorted(times)
+
+
+def test_close_notes_are_assigned_available_lanes(monkeypatch):
+    from rhythm_backend import mapping
+
+    # Always choosing the first available lane would have produced repeated
+    # lane-0 hits without the cooldown. Fast 150 ms pairs should remain intact.
+    monkeypatch.setattr(mapping.random, "choice", lambda choices: choices[0])
+    notes = map_notes([1, 1.15, 2, 2.15, 3, 3.15], 5, .1)
+    assert len(notes) == 6
+    last_used = {}
+    for note in notes:
+        if note.lane in last_used:
+            assert note.time_seconds - last_used[note.lane] >= .25 - 1e-9
+        last_used[note.lane] = note.time_seconds
+
+
 def test_beat_support_is_a_preference_and_never_invents_notes():
     onsets = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.31]
     notes = map_notes(onsets, 7, .3, strengths=[5] * 9 + [15], beats=[1, 2, 3, 4, 5, 6])

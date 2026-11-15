@@ -16,7 +16,11 @@ Musical flow favors local accents, allows close runs, and uses beat/subdivision
 alignment as a gentle preference. **Target spacing** adjusts the overall density
 reference, not a minimum interval. Strict spacing restores the old hard-gap rule
 for an A/B comparison at a similar total note count. Neither mode understands
-instrument identity or complete musical phrases yet.
+instrument identity or complete musical phrases yet. Both modes now enforce a
+120 ms tap safety floor and a limit of four notes within any interval shorter
+than 750 ms. Random lane assignment avoids repeating the same lane within
+250 ms. This preserves small runs while removing excessively tight stacks;
+some charts may have fewer notes when the safety limits apply.
 
 The slider ranges from 0.10 to 1.00 seconds and starts at 0.30. Lower values permit
 more notes; higher values leave more breathing room. The selection mode and
