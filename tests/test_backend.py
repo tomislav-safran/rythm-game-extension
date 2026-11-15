@@ -51,13 +51,13 @@ def test_request_gap_override_does_not_change_server_default(monkeypatch):
     monkeypatch.setattr(main, "generate_beatmap", generate)
     settings = Settings(min_note_gap_seconds=0.7)
     with TestClient(main.create_app(settings)) as client:
-        for extra in ({"min_note_gap_seconds": 0.15, "selection_mode": "spacing"}, {}):
+        for extra in ({"min_note_gap_seconds": 0.15, "selection_mode": "spacing"}, {}, {"selection_mode": "mixed"}):
             assert client.post("/api/v1/beatmaps", json={"video_id": "dQw4w9WgXcQ", **extra}).status_code == 200
         for invalid in (0, 0.05, 1.05, "NaN", "Infinity", "bad"):
             assert client.post("/api/v1/beatmaps", json={"video_id": "dQw4w9WgXcQ", "min_note_gap_seconds": invalid}).status_code == 422
         assert client.post("/api/v1/beatmaps", json={"video_id": "dQw4w9WgXcQ", "selection_mode": "invalid"}).status_code == 422
-    assert gaps == [0.15, 0.7]
-    assert modes == ["spacing", "musical"]
+    assert gaps == [0.15, 0.7, 0.7]
+    assert modes == ["spacing", "musical", "mixed"]
     assert settings.min_note_gap_seconds == 0.7
 
 

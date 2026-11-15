@@ -11,11 +11,16 @@
    larger bottom circles at their source timestamps. Seek to the beginning if
    you'd like to watch the whole chart.
 
-Use **Note selection** to compare **Musical flow** (default) with **Strict spacing**.
-Musical flow favors local accents, allows close runs, and uses beat/subdivision
-alignment as a gentle preference. **Target spacing** adjusts the overall density
+Use **Note selection** to compare **Musical flow** (default), **Mixed accents
+(previous)**, and **Strict spacing**. Musical flow favors a consistent sound across
+each passage using low/mid/high frequency streams, with standout contrasting
+accents still allowed. Frequency streams approximate sound families; they do not
+isolate vocals or identify instruments. Mixed accents restores the previous
+musical-flow version, which selected full-band attacks independently.
+Both allow close runs and use beat/subdivision alignment as a gentle preference.
+**Target spacing** adjusts the overall density
 reference, not a minimum interval. Strict spacing restores the old hard-gap rule
-for an A/B comparison at a similar total note count. Neither mode understands
+for an A/B comparison at a similar total note count. These heuristics do not understand
 instrument identity or complete musical phrases yet. Both modes now enforce a
 120 ms tap safety floor and a limit of four notes within any interval shorter
 than 750 ms. Random lane assignment avoids repeating the same lane within

@@ -29,11 +29,26 @@ silence is preserved. Silent audio produces an empty map. Notes are sorted.
 Notes pick random available lanes (0, 1, or 2). A lane cannot repeat within
 250 ms; regenerating a map can produce a different lane sequence.
 Generation detects actual attacks using spectral flux and local RMS energy.
-The default **Musical flow** selector ranks local accents within short passages,
-preserving quieter sections instead of comparing every hit against the chorus.
+The default **Musical flow** selector detects attacks independently in low
+(below 250 Hz), mid (250–2200 Hz), and high (above 2200 Hz) mel-frequency bands.
+These are frequency ranges, not isolated instruments or a vocal transcript.
+Band energy uses A-weighting as a salience heuristic so raw bass power does not
+automatically win. Max-filtered spectral flux reduces vibrato-triggered candidates.
+Each passage scores audible streams for attack contrast, activity, and regularity;
+a continuity penalty discourages changing streams for small score differences.
+An articulated part can outrank a constant repeating layer, while a steady pulse
+remains valid when it is the only clear stream. Sparse or inaudible band evidence
+falls back to the previous mixed-accent selector. Local scoring preserves quieter
+sections instead of comparing every hit against the chorus.
 When a credible pulse is found, alignment with beats and subdivisions provides
 a small scoring bonus. Strong syncopation is still allowed, timestamps are never
-snapped, and no notes are invented from the beat grid.
+snapped, and no notes are invented from the beat grid. Exceptionally prominent
+full-band accents can still compete even when outside the chosen stream.
+
+Choose `selection_mode: "mixed"` for **Mixed accents (previous)**, the earlier
+musical-flow version. It ranks full-band attacks without tracking frequency parts,
+allowing an A/B comparison at roughly the same density. All modes share the
+playability safeguards and random available-lane assignment.
 
 The previous strict-gap selector supplies a reference note count for the chosen
 slider value. Musical flow redistributes that count across passages in proportion
@@ -59,7 +74,7 @@ The optional request field `min_note_gap_seconds` accepts 0.10–1.00 seconds.
 Omitting it (or passing null) uses the server's `MIN_NOTE_GAP_SECONDS` setting,
 which defaults to 0.30. In musical mode this controls the density reference,
 not a hard lower bound on every interval; in spacing mode it is a hard gap.
-`selection_mode` accepts `musical` (default) or `spacing`. Each request applies
+`selection_mode` accepts `musical` (default), `mixed`, or `spacing`. Each request applies
 its own settings without changing the server default. The extension remembers
 your choices and sends them when
 you click **Start overlay** or **Recalculate overlay**. Recalculation performs a

@@ -35,6 +35,7 @@ def analyze_pcm(path: Path, settings: Settings) -> dict:
         notes = map_notes(
             data["onsets"], duration, settings.min_note_gap_seconds,
             strengths=data["strengths"], beats=data["beats"], mode=settings.selection_mode,
+            band_events=data["band_events"],
         )
         return {"duration_seconds": duration, "notes": [note.model_dump() for note in notes]}
     except (ValueError, KeyError, TypeError) as exc:

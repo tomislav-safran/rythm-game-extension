@@ -16,7 +16,7 @@
     const saved = Number(localStorage.getItem("rhythm.minNoteGap"));
     if (Number.isFinite(saved) && saved >= 0.1 && saved <= 1) gap.value = String(saved);
     const savedMode = localStorage.getItem("rhythm.selectionMode");
-    if (["musical", "spacing"].includes(savedMode)) mode.value = savedMode;
+    if (["musical", "mixed", "spacing"].includes(savedMode)) mode.value = savedMode;
     sound.checked = localStorage.getItem("rhythm.noteClicks") === "true";
   } catch { /* The slider still works if local storage is unavailable. */ }
 
@@ -24,7 +24,7 @@
     gapValue.value = `${Number(gap.value).toFixed(2)} s`;
     gap.setAttribute("aria-valuetext", `${Number(gap.value).toFixed(2)} seconds`);
     document.querySelector("#gap-label").textContent = mode.value === "spacing" ? "Minimum note gap" : "Target spacing";
-    document.querySelector("#gap-hint").textContent = mode.value === "spacing" ? "A hard gap between notes. Recalculate to apply." : "Controls overall density; short bursts are allowed. Recalculate to apply.";
+    document.querySelector("#gap-hint").textContent = mode.value === "spacing" ? "A hard gap between notes. Recalculate to apply." : mode.value === "mixed" ? "The previous mixed-accent selector. Recalculate to compare." : "Favors a consistent sound through each passage. Recalculate to apply.";
   }
   updateGap();
   gap.addEventListener("input", () => {
