@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from rhythm_backend.mapping import can_add_note, map_notes, spaced_times
 from rhythm_backend.melody_analysis import melodic_events
@@ -94,7 +95,8 @@ def test_coincident_melody_preserves_attack_time_and_empty_melody_falls_back():
     assert [note.time_seconds for note in map_notes([], 5, .3, mode="melody", melody_events=coincident)] == [event["time_seconds"] for event in coincident]
 
 
-def test_real_worker_melody_mode_preserves_timeline_and_tap_contract(tmp_path):
+@pytest.mark.parametrize("mode", ["melody", "melody_only"])
+def test_real_worker_melody_mode_preserves_timeline_and_tap_contract(tmp_path, mode):
     import soundfile as sf
     from rhythm_backend.config import Settings
     from rhythm_backend.service import analyze_local
@@ -102,7 +104,7 @@ def test_real_worker_melody_mode_preserves_timeline_and_tap_contract(tmp_path):
     audio, expected = melody_fixture()
     wav = tmp_path / "melody.wav"
     sf.write(wav, audio, RATE, subtype="FLOAT")
-    result = analyze_local(wav, Settings(selection_mode="melody", min_note_gap_seconds=.2))
+    result = analyze_local(wav, Settings(selection_mode=mode, min_note_gap_seconds=.2))
     baseline = analyze_local(wav, Settings(selection_mode="expressive", min_note_gap_seconds=.2))
     assert result["duration_seconds"] == 8
     assert result["notes"]
@@ -113,3 +115,33 @@ def test_real_worker_melody_mode_preserves_timeline_and_tap_contract(tmp_path):
     assert coverage(result["notes"]) > coverage(baseline["notes"])
     assert all(set(note) == {"time_seconds", "lane"} for note in result["notes"])
     assert min(note["time_seconds"] for note in result["notes"]) > .8
+    if mode == "melody_only":
+        candidates = {event["time_seconds"] for event in melodic_events(audio, RATE)}
+        assert all(note["time_seconds"] in candidates for note in result["notes"])
+
+
+def test_melody_only_ignores_drum_candidates_and_beat_grid_without_fallback():
+    events = [{"time_seconds": time, "strength": 1} for time in (1.2, 2.2, 3.2, 4.2)]
+    expected = [event["time_seconds"] for event in events]
+    for rhythm, beats in (([], []), ([1, 2, 3, 4], [1, 2, 3, 4]), (list(np.arange(0, 5, .13)), list(np.arange(0, 5, .5)))):
+        notes = map_notes(rhythm, 5, .3, strengths=[1000] * len(rhythm), beats=beats, mode="melody_only", melody_events=events)
+        assert [note.time_seconds for note in notes] == expected
+    assert map_notes([1, 2, 3, 4], 5, .3, mode="melody_only", melody_events=[]) == []
+
+
+def test_melody_only_density_tone_lanes_and_dense_run_safety():
+    times = [round(float(time), 6) for time in np.arange(1, 5, .13)]
+    events = [{"time_seconds": time, "strength": 1} for time in times]
+    features = [{"time_seconds": time, "signature": [1, 0]} for time in times]
+    dense = map_notes([], 6, .15, mode="melody_only", melody_events=events, features=features)
+    sparse = map_notes([], 6, .8, mode="melody_only", melody_events=events, features=features)
+    assert len(dense) > len(sparse)
+    selected, last_used = [], {}
+    for note in dense:
+        assert note.time_seconds in times
+        assert can_add_note(selected, note.time_seconds)
+        assert note.time_seconds - last_used.get(note.lane, -1) >= .25 - 1e-9
+        selected.append(note.time_seconds)
+        last_used[note.lane] = note.time_seconds
+    repeated = map_notes([], 6, .3, mode="melody_only", melody_events=[{"time_seconds": time, "strength": 1} for time in (1, 2, 3)], features=[{"time_seconds": time, "signature": [1, 0]} for time in (1, 2, 3)])
+    assert len({note.lane for note in repeated}) == 1

@@ -12,7 +12,8 @@
    you'd like to watch the whole chart.
 
 Use **Note selection** to compare **Mixed accents (baseline)** (default),
-**Tone lanes (test)**, **Rhythm + melody (test)**, and **Strict spacing**. The rejected frequency-stream
+**Tone lanes (test)**, **Rhythm + melody (test)**, **Melody only (test)**,
+and **Strict spacing**. The rejected frequency-stream
 mode is removed; a saved selection of that mode migrates to Mixed accents.
 Mixed accents preserves the preferred full-band rhythm with random available lanes.
 Tone lanes keeps exactly the same note starts, grouping similar sounds
@@ -25,6 +26,12 @@ density budget and the same tone lanes and safety limits. It may recover softer
 guitar or vocal changes, but does not isolate the lead instrument or transcribe
 a solo. It takes longer to process. Compare at the same target spacing first;
 Mixed accents and Tone lanes remain available unchanged.
+
+Melody only uses the same pitched-change detector, without adding drum attacks
+or preferring their beat grid. Target spacing controls the density of pitched
+candidates only. It keeps tone lanes and tap safety limits, but may leave gaps
+when no pitched changes are detected. It follows harmonic activity in the mix,
+including accompaniment; it does not isolate the lead guitar or voice.
 
 All notes are taps. There is still no keyboard input or scoring; these are
 synchronized visual previews.

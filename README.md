@@ -66,6 +66,15 @@ tone-based lane grouping apply. All notes remain taps. Analysis takes longer;
 HPSS runs in 30-second cores with one second of context to bound memory. No model
 downloads or new dependencies are required. Mixed accents remains the default.
 
+Choose `selection_mode: "melody_only"` for **Melody only (test)**. It uses the
+same harmonic-change candidates as Rhythm + melody, but excludes the original
+attack candidates and beat-grid preference. The spacing slider controls density
+using only melodic candidates; there is no drum fallback when none are detected.
+Tone lanes, tap notes, and the existing safety limits still apply. This may make
+solos easier to follow, but can leave sparse or empty passages. Harmonic separation
+is approximate: chords, accompaniment, or ringing percussion can still contribute
+candidates, so this is not an isolated lead melody.
+
 The previous strict-gap selector supplies a reference note count for the chosen
 slider value. Mixed accents redistributes that count across passages in proportion
 to their candidate attacks, keeping the most salient notes within each passage.
