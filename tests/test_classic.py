@@ -153,16 +153,19 @@ def test_complete_generator_is_repeatable_and_uses_only_new_pipeline(tmp_path, m
         assert all(b - a >= .25 - 1e-9 for a, b in zip(times, times[1:]))
 
 
-def test_real_worker_and_ffmpeg_path(tmp_path):
+@pytest.mark.parametrize("tuned", [False, True])
+def test_real_worker_and_ffmpeg_path(tmp_path, tuned):
     import soundfile as sf
     from rhythm_backend.config import Settings
     from rhythm_backend.service import analyze_local
+    from rhythm_backend.classic_tuning import ClassicTuning
 
     audio, _ = clicks(128.4, seconds=8)
     wav = tmp_path / "clicks.wav"
     sf.write(wav, audio, RATE, subtype="FLOAT")
-    result = analyze_local(wav, Settings(selection_mode="classic", min_note_gap_seconds=.4))
-    expected = generate(audio, target_spacing=.4)
+    tuning = ClassicTuning(melodic_detail=1.7, rhythm_consistency=0) if tuned else ClassicTuning()
+    result = analyze_local(wav, Settings(selection_mode="classic", min_note_gap_seconds=.4, classic_tuning=tuning))
+    expected = generate(audio, target_spacing=.4, tuning=tuning)
     assert result == {key: expected[key] for key in ("duration_seconds", "notes")}
 
 

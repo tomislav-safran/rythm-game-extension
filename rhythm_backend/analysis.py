@@ -5,9 +5,10 @@ from pathlib import Path
 
 import librosa
 import numpy as np
+from .classic_tuning import ClassicTuning
 
 
-def analyze(path: Path, max_duration: float, expressive: bool = False, melody: bool = False, classic: bool = False, target_spacing: float = .3) -> dict:
+def analyze(path: Path, max_duration: float, expressive: bool = False, melody: bool = False, classic: bool = False, target_spacing: float = .3, tuning: ClassicTuning | None = None) -> dict:
     sample_rate = 22050
     audio = np.fromfile(path, dtype="<f4")
     duration = len(audio) / sample_rate
@@ -17,7 +18,7 @@ def analyze(path: Path, max_duration: float, expressive: bool = False, melody: b
         return {"too_long": True}
     if classic:
         from .classic import generate
-        return generate(audio, sample_rate, target_spacing)
+        return generate(audio, sample_rate, target_spacing, tuning)
     hop = 256
     # Detect actual attacks. Beat estimates below only inform ranking, never
     # invent notes, move attack times, or impose half-time thinning.
@@ -69,8 +70,11 @@ def main():
     parser.add_argument("--melody", action="store_true")
     parser.add_argument("--classic", action="store_true")
     parser.add_argument("--target-spacing", type=float, default=.3)
+    parser.add_argument("--melodic-detail", type=float, default=1)
+    parser.add_argument("--rhythm-consistency", type=float, default=1)
     args = parser.parse_args()
-    print(json.dumps(analyze(args.path, args.max_duration, args.expressive, args.melody, args.classic, args.target_spacing), allow_nan=False))
+    tuning = ClassicTuning(melodic_detail=args.melodic_detail, rhythm_consistency=args.rhythm_consistency)
+    print(json.dumps(analyze(args.path, args.max_duration, args.expressive, args.melody, args.classic, args.target_spacing, tuning), allow_nan=False))
 
 
 if __name__ == "__main__":

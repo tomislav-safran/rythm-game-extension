@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rhythm Overlay",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "A minimal three-lane rhythm visualization over YouTube videos.",
   "permissions": ["activeTab", "scripting"],
   "host_permissions": ["https://www.youtube.com/*", "http://localhost/*"],

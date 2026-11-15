@@ -11,6 +11,37 @@
   const sound = document.querySelector("#sound");
   let pending = null;
   let hasMap = false;
+  const tuningFields = document.querySelector("#tuning-fields");
+  const tuningInputs = {
+    melodic_detail: document.querySelector("#melodic-detail"),
+    rhythm_consistency: document.querySelector("#rhythm-consistency"),
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem("rhythm.classicTuning") || "{}");
+    for (const [key, input] of Object.entries(tuningInputs)) {
+      if (typeof saved?.[key] === "number" && Number.isFinite(saved[key]) && saved[key] >= 0 && saved[key] <= 2) input.value = String(saved[key]);
+    }
+  } catch { /* Keep baseline tuning when storage is unavailable or invalid. */ }
+  function readTuning() {
+    return Object.fromEntries(Object.entries(tuningInputs).map(([key, input]) => [key, Number(input.value)]));
+  }
+  function updateTuning() {
+    for (const input of Object.values(tuningInputs)) {
+      document.querySelector(`#${input.id}-value`).value = `${Number(input.value).toFixed(2)}×`;
+      input.setAttribute("aria-valuetext", `${Number(input.value).toFixed(2)} times baseline`);
+    }
+  }
+  function saveTuning() {
+    updateTuning();
+    try { localStorage.setItem("rhythm.classicTuning", JSON.stringify(readTuning())); } catch { /* Optional persistence. */ }
+    if (hasMap) show("Tuning changed. Click Recalculate overlay to apply.");
+  }
+  for (const input of Object.values(tuningInputs)) input.addEventListener("input", saveTuning);
+  document.querySelector("#reset-tuning").addEventListener("click", () => {
+    for (const input of Object.values(tuningInputs)) input.value = "1";
+    saveTuning();
+  });
+  updateTuning();
 
   try {
     const saved = Number(localStorage.getItem("rhythm.minNoteGap"));
@@ -22,6 +53,7 @@
   } catch { /* The slider still works if local storage is unavailable. */ }
 
   function updateGap() {
+    document.querySelector("#classic-tuning").hidden = mode.value !== "classic";
     gapValue.value = `${Number(gap.value).toFixed(2)} s`;
     gap.setAttribute("aria-valuetext", `${Number(gap.value).toFixed(2)} seconds`);
     document.querySelector("#gap-label").textContent = mode.value === "spacing" ? "Minimum note gap" : "Target spacing";
@@ -71,6 +103,7 @@
     start.disabled = true;
     gap.disabled = true;
     mode.disabled = true;
+    tuningFields.disabled = true;
     start.textContent = "Preparing…";
     stop.hidden = false;
     stop.textContent = "Cancel";
@@ -86,7 +119,8 @@
       const response = await fetch("http://localhost:8080/api/v1/beatmaps", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ video_id: videoId, min_note_gap_seconds: Number(gap.value), selection_mode: mode.value }),
+        body: JSON.stringify({ video_id: videoId, min_note_gap_seconds: Number(gap.value), selection_mode: mode.value,
+          ...(mode.value === "classic" ? { classic_tuning: readTuning() } : {}) }),
         signal: controller.signal,
       });
       const data = await response.json();
@@ -116,6 +150,7 @@
       start.disabled = false;
       gap.disabled = false;
       mode.disabled = false;
+      tuningFields.disabled = false;
       start.textContent = hasMap ? "Recalculate overlay" : "Start overlay";
     }
   });

@@ -27,6 +27,8 @@ def analyze_pcm(path: Path, settings: Settings) -> dict:
     flags = {"expressive": ["--expressive"], "melody": ["--melody"], "melody_only": ["--melody"], "phrases": ["--expressive"]}.get(settings.selection_mode, [])
     if settings.selection_mode == "classic":
         flags = ["--classic", "--target-spacing", str(settings.min_note_gap_seconds)]
+        for key, value in settings.classic_tuning.model_dump().items():
+            flags.extend(["--" + key.replace("_", "-"), str(value)])
     result = run_process([
         sys.executable, "-m", "rhythm_backend.analysis", str(path),
         "--max-duration", str(settings.max_duration_seconds),

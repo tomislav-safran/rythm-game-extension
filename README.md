@@ -181,6 +181,18 @@ docker run --rm rhythm-backend:test
 
 ## Configuration
 
+For Classic v2, expand **Advanced testing controls** in the extension:
+
+- **Melodic detail** (0–2): shifts detection from broad attacks toward concentrated pitched changes. It does not separate instruments, and a higher value need not produce more notes.
+- **Rhythm consistency** (0–2): changes the reward for reusing a supported rhythm when a similar passage returns. Zero disables reuse.
+
+Both default to **1**, preserving the current generator. Settings persist locally;
+click **Recalculate overlay** after adjusting them. **Reset tuning to baseline**
+resets both controls while keeping your target spacing. Other selection modes
+ignore these controls. Timing corrections and physical playability limits stay fixed.
+API callers can supply `"classic_tuning": {"melodic_detail": 1.5, "rhythm_consistency": 0.5}`
+alongside `"selection_mode": "classic"`.
+
 | Environment variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `8080` | Container HTTP port |

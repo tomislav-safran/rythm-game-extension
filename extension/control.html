@@ -22,6 +22,19 @@
         <div class="range-labels"><span>More notes</span><span>Fewer notes</span></div>
         <p id="gap-hint">Controls overall density; short bursts are allowed. Recalculate to apply.</p>
       </div>
+      <details id="classic-tuning" hidden>
+        <summary>Advanced testing controls</summary>
+        <fieldset id="tuning-fields">
+          <label for="melodic-detail">Melodic detail <output id="melodic-detail-value" for="melodic-detail">1.00×</output></label>
+          <input id="melodic-detail" type="range" min="0" max="2" step="0.05" value="1" aria-describedby="melodic-detail-hint">
+          <p id="melodic-detail-hint">Higher favors concentrated pitched changes; lower favors broad attacks. This does not isolate instruments.</p>
+          <label for="rhythm-consistency">Rhythm consistency <output id="rhythm-consistency-value" for="rhythm-consistency">1.00×</output></label>
+          <input id="rhythm-consistency" type="range" min="0" max="2" step="0.05" value="1" aria-describedby="rhythm-consistency-hint">
+          <p id="rhythm-consistency-hint">Higher favors a remembered rhythm when a similar passage returns. Zero turns pattern reuse off.</p>
+          <button id="reset-tuning" class="secondary" type="button">Reset tuning to baseline</button>
+          <p>1.00× matches the current baseline. Reset leaves target spacing alone. Recalculate to apply.</p>
+        </fieldset>
+      </details>
       <label class="sound-control"><input id="sound" type="checkbox"> Note clicks <span>optional</span></label>
       <button id="start" type="button">Start overlay</button>
       <button id="stop" class="secondary" type="button" hidden>Stop overlay</button>

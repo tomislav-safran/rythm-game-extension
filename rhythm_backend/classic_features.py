@@ -35,7 +35,9 @@ class Grid:
     confidence: float = 0
 
 
-def features(audio: np.ndarray, rate: int):
+def features(audio: np.ndarray, rate: int, melodic_detail: float = 1):
+    if not np.isfinite(melodic_detail) or not 0 <= melodic_detail <= 2:
+        raise ValueError("Melodic detail must be between 0 and 2")
     frames = len(audio) // HOP + 1
     flux = np.zeros((BANDS, frames), dtype=np.float32)
     energy = np.zeros_like(flux)
@@ -75,7 +77,8 @@ def features(audio: np.ndarray, rate: int):
             partials = np.partition(changes, len(changes) - count, axis=0)[-count:]
             # Concentrated new partials deserve evidence even when a broad
             # region's mean barely moves (a quiet picked note after a drum).
-            band_flux = .5 * np.mean(changes, axis=0) + .5 * np.mean(partials, axis=0)
+            partial_weight = .5 * melodic_detail
+            band_flux = (1 - partial_weight) * np.mean(changes, axis=0) + partial_weight * np.mean(partials, axis=0)
             scale = maximum_filter1d(band_energy, size=2 * round(1.5 * rate / HOP) + 1)
             band_flux /= np.maximum(scale, max(float(np.max(band_energy)) * .025, 1e-5))
             # Whitening must not promote remote FFT leakage into a competing
@@ -107,10 +110,10 @@ def features(audio: np.ndarray, rate: int):
     return flux, energy, fine, intensity
 
 
-def events_from_audio(audio: np.ndarray, rate: int = 22050):
+def events_from_audio(audio: np.ndarray, rate: int = 22050, melodic_detail: float = 1):
     if not audio.size or float(np.max(np.abs(audio))) < 1e-7:
         return [], np.zeros(len(audio) // HOP + 1)
-    flux, energy, fine, intensity = features(audio, rate)
+    flux, energy, fine, intensity = features(audio, rate, melodic_detail)
     # Include single-band changes as well as broad attacks. Averaging all
     # frequency regions would lose the quiet melodic event we want to expose.
     novelty = np.mean(np.sort(flux, axis=0)[-2:], axis=0)

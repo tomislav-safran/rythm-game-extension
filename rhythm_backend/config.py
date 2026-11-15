@@ -1,5 +1,6 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from .classic_tuning import ClassicTuning
 
 
 @dataclass(frozen=True)
@@ -10,6 +11,7 @@ class Settings:
     max_download_bytes: int = 50_000_000
     min_note_gap_seconds: float = 0.3
     selection_mode: str = "mixed"
+    classic_tuning: ClassicTuning = field(default_factory=ClassicTuning)
     cors_origins: tuple[str, ...] = ()
 
     @classmethod

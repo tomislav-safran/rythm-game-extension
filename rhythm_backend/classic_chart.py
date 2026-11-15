@@ -31,7 +31,9 @@ def safe_subset(events, previous):
     return sorted(chosen, key=lambda event: event.time)
 
 
-def select_events(events: list[Event], grid: Grid, spacing: float):
+def select_events(events: list[Event], grid: Grid, spacing: float, rhythm_consistency: float = 1):
+    if not math.isfinite(rhythm_consistency) or not 0 <= rhythm_consistency <= 2:
+        raise ValueError("Rhythm consistency must be between 0 and 2")
     if not math.isfinite(spacing) or not .1 <= spacing <= 1:
         raise ValueError("Target spacing must be between 0.1 and 1 seconds")
     if not events:
@@ -78,7 +80,7 @@ def select_events(events: list[Event], grid: Grid, spacing: float):
         fingerprint = np.concatenate((profile / max(float(np.linalg.norm(profile)), 1e-12), color))
         fingerprint /= max(float(np.linalg.norm(fingerprint)), 1e-12)
         matched = None
-        if metered and slots:
+        if metered and slots and rhythm_consistency > 0:
             support = set(slots)
             for index, (signature, old_support, chosen_slots, old_target) in enumerate(prototypes):
                 union = support | old_support
@@ -115,7 +117,7 @@ def select_events(events: list[Event], grid: Grid, spacing: float):
             seen.add((times, remembered))
             evidence = sum(event.strength / peak - .28 for event in proposal)
             density_cost = 1.2 * max(0, len(proposal) - target)
-            recurrence = .18 * len(proposal) if remembered else 0
+            recurrence = .18 * len(proposal) * rhythm_consistency if remembered else 0
             score = evidence - density_cost - .15 * holes + recurrence
             scored.append((score, remembered, proposal))
         if not scored:
@@ -126,7 +128,7 @@ def select_events(events: list[Event], grid: Grid, spacing: float):
             _, remembered, choice = max(scored, key=lambda item: (item[0], item[1], -len(item[2]), tuple(-event.time for event in item[2])))
         selected.extend(choice)
         reused += int(remembered)
-        if metered and slots and matched is None:
+        if metered and slots and matched is None and rhythm_consistency > 0:
             chosen = {slot for slot, event in slots.items() if event in choice}
             if chosen:
                 prototypes.append((fingerprint, set(slots), chosen, target))
