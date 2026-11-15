@@ -33,7 +33,7 @@ const path = require("node:path");
     }
     const beatmap = {
       video_id: "dQw4w9WgXcQ", duration_seconds: 60,
-      notes: [{ time_seconds: 10, lane: 0, duration_seconds: 1 }, { time_seconds: 10.7, lane: 1 }, { time_seconds: 11.4, lane: 2 }],
+      notes: [{ time_seconds: 10, lane: 0 }, { time_seconds: 10.7, lane: 1 }, { time_seconds: 11.4, lane: 2 }],
     };
     assert.deepEqual(await page.evaluate(beatmap => sendRhythm({ type: "RHYTHM_START", beatmap }), beatmap), { ok: true });
     await page.waitForTimeout(80);
@@ -70,16 +70,6 @@ const path = require("node:path");
     await page.waitForTimeout(40);
     assert.ok(closeCenters(await centers(), paused));
 
-    await page.evaluate(() => { document.querySelector("video").currentTime = 10.5; });
-    await page.waitForTimeout(40);
-    const receptorAlpha = () => page.evaluate(() => document.querySelector("#rhythm-overlay").shadowRoot.querySelector("canvas").getContext("2d").getImageData(360, 432, 1, 1).data[3]);
-    assert.ok(await receptorAlpha() > 150);
-    await page.screenshot({ path: ".browser-check/hold-preview.png" });
-    await page.evaluate(() => { document.querySelector("video").currentTime = 11.3; });
-    await page.waitForTimeout(40);
-    assert.ok(await receptorAlpha() < 150);
-    await page.evaluate(() => { document.querySelector("video").currentTime = 9; });
-    await page.waitForTimeout(40);
     await page.evaluate(() => { document.querySelector("video").currentTime = 10; });
     await page.waitForTimeout(40);
     assert.ok(!closeCenters(await centers(), paused));
@@ -141,7 +131,7 @@ const path = require("node:path");
       if (outcome === "stale") await page.evaluate(() => history.pushState({}, "", "/watch?v=aaaaaaaaaaa"));
       return route.fulfill({
         status: outcome === "busy" ? 503 : 200, headers, contentType: "application/json",
-        body: JSON.stringify(outcome === "busy" ? { error: { message: "The server is processing another video. Retry shortly." } } : expectedMode === "expressive" ? beatmap : { ...beatmap, notes: beatmap.notes.map(({ duration_seconds, ...note }) => note) }),
+        body: JSON.stringify(outcome === "busy" ? { error: { message: "The server is processing another video. Retry shortly." } } : beatmap),
       });
     });
     await control.goto("http://rhythm.test/control.html?tab=1");

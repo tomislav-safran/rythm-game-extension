@@ -12,19 +12,15 @@
    you'd like to watch the whole chart.
 
 Use **Note selection** to compare **Mixed accents (baseline)** (default),
-**Tone lanes + holds (test)**, and **Strict spacing**. The rejected frequency-stream
+**Tone lanes (test)**, and **Strict spacing**. The rejected frequency-stream
 mode is removed; a saved selection of that mode migrates to Mixed accents.
 Mixed accents preserves the preferred full-band rhythm with random available lanes.
-Tone lanes + holds keeps exactly the same note starts, grouping similar sounds
+Tone lanes keeps exactly the same note starts, grouping similar sounds
 into the same lane when safely available and favoring a different lane for a
 different sound. Sound similarity is approximate in a full musical mix.
 
-The test mode also adds holds for clearly sustained tones: translucent tails,
-heads pinned at the target while active, and a shrinking release ring. Holds
-last 0.45–2.00 seconds, with at most one active at once. Their lane is reserved;
-a hold shortens or becomes a tap if needed to preserve a later note. There is
-still no keyboard input or scoring; these are synchronized visual previews.
-Note clicks play once at a hold's start, with no extra release click.
+All notes are taps. There is still no keyboard input or scoring; these are
+synchronized visual previews.
 Both modes allow close runs and use beat/subdivision alignment as a gentle preference.
 **Target spacing** adjusts the overall density
 reference, not a minimum interval. Strict spacing restores the old hard-gap rule

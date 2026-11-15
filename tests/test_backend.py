@@ -309,14 +309,14 @@ def test_invalid_configuration(monkeypatch):
         Settings.from_env()
 
 
-def test_hold_response_keeps_duration_and_tap_response_omits_it(monkeypatch):
+def test_tone_lane_response_contains_only_tap_notes(monkeypatch):
     from rhythm_backend.models import Note
 
     def generate(video_id, settings):
-        return Beatmap(video_id=video_id, duration_seconds=3, notes=[Note(time_seconds=1, lane=0, duration_seconds=.8), Note(time_seconds=2, lane=1)])
+        return Beatmap(video_id=video_id, duration_seconds=3, notes=[Note(time_seconds=1, lane=0), Note(time_seconds=2, lane=1)])
 
     monkeypatch.setattr(main, "generate_beatmap", generate)
     with TestClient(main.create_app(Settings())) as client:
         response = client.post("/api/v1/beatmaps", json={"video_id": "dQw4w9WgXcQ", "selection_mode": "expressive"})
     assert response.status_code == 200
-    assert response.json()["notes"] == [{"time_seconds": 1, "lane": 0, "duration_seconds": .8}, {"time_seconds": 2, "lane": 1}]
+    assert response.json()["notes"] == [{"time_seconds": 1, "lane": 0}, {"time_seconds": 2, "lane": 1}]

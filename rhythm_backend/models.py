@@ -13,7 +13,6 @@ class BeatmapRequest(BaseModel):
 class Note(BaseModel):
     time_seconds: Annotated[float, Field(ge=0, allow_inf_nan=False)]
     lane: Literal[0, 1, 2]
-    duration_seconds: Annotated[float | None, Field(gt=0, le=2, allow_inf_nan=False)] = None
 
 
 class Beatmap(BaseModel):

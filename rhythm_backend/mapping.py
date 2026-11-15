@@ -163,5 +163,5 @@ def map_notes(
     candidates.sort()
     selected = spaced_times(candidates, min_gap) if mode == "spacing" else mixed_times(candidates, min_gap, beats or [])
     if mode == "expressive" and features:
-        return expressive_notes(selected, features, duration)
+        return expressive_notes(selected, features)
     return assign_lanes(selected)

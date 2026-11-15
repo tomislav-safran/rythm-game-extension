@@ -121,36 +121,14 @@
           context.lineTo(x, target);
           context.stroke();
           const recent = visible.find(note => note.lane === lane && note.time_seconds <= now && now - note.time_seconds < .12);
-          const held = visible.find(note => note.lane === lane && note.duration_seconds > 0 && note.time_seconds <= now && note.time_seconds + note.duration_seconds > now);
-          circle(x, target, radius * 1.7, held || recent ? "rgba(170,240,218,.22)" : "rgba(190,230,218,.05)", "rgba(210,248,236,.5)", 1.5);
-          if (held) {
-            const remaining = (held.time_seconds + held.duration_seconds - now) / held.duration_seconds;
-            context.beginPath();
-            context.arc(x, target, radius * 2.1, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * remaining);
-            context.strokeStyle = "rgba(190,255,229,.85)";
-            context.lineWidth = 2;
-            context.stroke();
-          }
+          circle(x, target, radius * 1.7, recent ? "rgba(170,240,218,.22)" : "rgba(190,230,218,.05)", "rgba(210,248,236,.5)", 1.5);
         }
 
         for (const note of visible) {
           const x = left + laneWidth * (note.lane + .5);
-          const end = note.time_seconds + (note.duration_seconds || 0);
-          const headTime = note.duration_seconds > 0 && note.time_seconds <= now ? Math.min(now, end) : note.time_seconds;
-          const y = timing.noteY(headTime, now, top, target);
-          const fade = end < now ? Math.max(0, 1 - (now - end) / timing.TRAIL_SECONDS) : Math.min(1, (timing.LEAD_SECONDS - (note.time_seconds - now)) / .2);
+          const y = timing.noteY(note.time_seconds, now, top, target);
+          const fade = note.time_seconds < now ? Math.max(0, 1 - (now - note.time_seconds) / timing.TRAIL_SECONDS) : Math.min(1, (timing.LEAD_SECONDS - (note.time_seconds - now)) / .2);
           context.globalAlpha = fade;
-          if (note.duration_seconds > 0) {
-            const tail = Math.max(top, timing.noteY(end, now, top, target));
-            context.beginPath();
-            context.moveTo(x, y);
-            context.lineTo(x, tail);
-            context.strokeStyle = "rgba(177,237,217,.4)";
-            context.lineWidth = radius * 1.15;
-            context.lineCap = "round";
-            context.stroke();
-            context.lineCap = "butt";
-          }
           circle(x, y, radius, "rgba(177,237,217,.65)", "rgba(231,255,246,.85)");
         }
         context.globalAlpha = 1;

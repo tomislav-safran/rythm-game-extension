@@ -25,7 +25,7 @@
     gapValue.value = `${Number(gap.value).toFixed(2)} s`;
     gap.setAttribute("aria-valuetext", `${Number(gap.value).toFixed(2)} seconds`);
     document.querySelector("#gap-label").textContent = mode.value === "spacing" ? "Minimum note gap" : "Target spacing";
-    document.querySelector("#gap-hint").textContent = mode.value === "spacing" ? "A hard gap between notes. Recalculate to apply." : mode.value === "mixed" ? "The baseline rhythm with random available lanes." : "The same rhythm, with similar-sound lanes and occasional holds.";
+    document.querySelector("#gap-hint").textContent = mode.value === "spacing" ? "A hard gap between notes. Recalculate to apply." : mode.value === "mixed" ? "The baseline rhythm with random available lanes." : "The same rhythm, with similar-sound lanes.";
   }
   updateGap();
   gap.addEventListener("input", () => {
@@ -92,8 +92,7 @@
       const result = await chrome.tabs.sendMessage(tabId, { type: "RHYTHM_START", beatmap, soundEnabled: sound.checked });
       if (!result?.ok) throw new Error(result?.error || "Could not display the overlay. Try again.");
       hasMap = true;
-      const holds = beatmap.notes.filter(note => note.duration_seconds > 0).length;
-      show(beatmap.notes.length ? `Ready. ${beatmap.notes.length} notes${holds ? ` · ${holds} ${holds === 1 ? "hold" : "holds"}` : ""} · ${Number(gap.value).toFixed(2)} s ${mode.value === "spacing" ? "minimum gap" : "target spacing"}. Seek to the beginning to replay.` : "Ready. This audio has no detected notes.");
+      show(beatmap.notes.length ? `Ready. ${beatmap.notes.length} notes · ${Number(gap.value).toFixed(2)} s ${mode.value === "spacing" ? "minimum gap" : "target spacing"}. Seek to the beginning to replay.` : "Ready. This audio has no detected notes.");
       stop.textContent = "Stop overlay";
     } catch (error) {
       if (controller.signal.aborted) {

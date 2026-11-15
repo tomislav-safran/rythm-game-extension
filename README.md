@@ -37,23 +37,16 @@ a small scoring bonus. Strong syncopation is still allowed, timestamps are never
 snapped, and no notes are invented from the beat grid. The rejected frequency-stream
 experiment has been removed.
 
-Choose `selection_mode: "expressive"` for **Tone lanes + holds (test)**. It uses
-exactly the same selected note starts as Mixed accents, then adds:
+Choose `selection_mode: "expressive"` for **Tone lanes (test)**. It uses
+exactly the same selected note starts as Mixed accents, then assigns sound-family lanes:
 
 - **Sound-family lanes:** short, background-subtracted audio windows provide
   normalized pitch-class and spectral-shape signatures. Similar signatures prefer
   the same lane; different signatures prefer another lane. Safety and availability
   take priority, so fast repeats may alternate lanes. This is a heuristic for sound
   similarity, not instrument identification or accurate polyphonic transcription.
-- **Holds:** a stable, concentrated tonal component with a clear attack and
-  sustained energy can become a 0.45–2.00 second hold. Short percussive sounds stay
-  taps. Holds stop before repeated similar hits, reserve their lane through release,
-  and shorten or become taps if a later onset needs that lane. At most one hold is
-  active at once. No selected onset is removed or moved to make room for a hold.
 
-Hold notes add optional `duration_seconds`; tap responses omit that property.
-For example, `{ "time_seconds": 5.2, "lane": 1, "duration_seconds": 0.8 }`.
-The overlay shows a tail, a pinned head while active, and a release-progress ring.
+All notes are taps, represented by `time_seconds` and `lane`.
 Extra descriptor analysis runs only for the test mode, using bounded local windows.
 It does not use transcripts, source separation, or song-specific rules.
 

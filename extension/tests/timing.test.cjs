@@ -34,19 +34,3 @@ test("beatmap validation rejects wrong video, invalid lanes, and unordered notes
   }
   assert.throws(() => timing.validateBeatmap({ ...valid, notes: [{ time_seconds: 2, lane: 0 }, { time_seconds: 1, lane: 0 }] }, valid.video_id));
 });
-
-test("holds stay visible through their release and survive seeks into their middle", () => {
-  const notes = [{ time_seconds: 1, lane: 0, duration_seconds: 2 }, { time_seconds: 2, lane: 1 }];
-  assert.deepEqual(timing.visibleNotes(notes, 2.5), [notes[0]]);
-  assert.deepEqual(timing.visibleNotes(notes, 3.1), [notes[0]]);
-  assert.deepEqual(timing.visibleNotes(notes, 3.2), []);
-  assert.deepEqual(timing.visibleNotes(notes, 1.5), notes);
-});
-
-test("hold validation rejects invalid lengths and release after the video ends", () => {
-  const map = { video_id: "dQw4w9WgXcQ", duration_seconds: 3, notes: [] };
-  for (const duration of [0, -1, 2.1, Infinity, NaN]) {
-    assert.throws(() => timing.validateBeatmap({ ...map, notes: [{ time_seconds: 1, lane: 0, duration_seconds: duration }] }, map.video_id));
-  }
-  assert.throws(() => timing.validateBeatmap({ ...map, notes: [{ time_seconds: 2, lane: 0, duration_seconds: 2 }] }, map.video_id));
-});

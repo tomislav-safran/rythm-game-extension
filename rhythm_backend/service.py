@@ -37,7 +37,7 @@ def analyze_pcm(path: Path, settings: Settings) -> dict:
             strengths=data["strengths"], beats=data["beats"], mode=settings.selection_mode,
             features=data.get("note_features"),
         )
-        return {"duration_seconds": duration, "notes": [note.model_dump(exclude_none=True) for note in notes]}
+        return {"duration_seconds": duration, "notes": [note.model_dump() for note in notes]}
     except (ValueError, KeyError, TypeError) as exc:
         raise ProcessingError("analysis_failed", "Audio analysis returned invalid data.") from exc
 
