@@ -1,0 +1,58 @@
+"""Local analysis worker. FFmpeg supplies mono PCM without trimming the timeline."""
+import argparse
+import json
+from pathlib import Path
+
+import librosa
+import numpy as np
+
+
+def analyze(path: Path, max_duration: float) -> dict:
+    sample_rate = 22050
+    audio = np.fromfile(path, dtype="<f4")
+    duration = len(audio) / sample_rate
+    if not audio.size or not np.isfinite(audio).all():
+        raise ValueError("Audio is empty or invalid")
+    if duration > max_duration:
+        return {"too_long": True}
+    hop = 256
+    # Detect actual attacks. Beat estimates below only inform ranking, never
+    # invent notes, move attack times, or impose half-time thinning.
+    envelope = librosa.onset.onset_strength(y=audio, sr=sample_rate, hop_length=hop, n_fft=1024, n_mels=64, fmax=8000)
+    frames = librosa.onset.onset_detect(onset_envelope=envelope, sr=sample_rate, hop_length=256, backtrack=False)
+    times = librosa.frames_to_time(frames, sr=sample_rate, hop_length=hop)
+    # Detection marks the rising edge; measure its nearby peak without moving
+    # the note later to the peak itself (which would introduce timing drift).
+    strengths = []
+    # Refine the detected attack toward a nearby energy minimum using a short
+    # RMS window. Bound this correction: never backtrack through an intro or
+    # a preceding note. All times remain relative to the untrimmed source.
+    if frames.size:
+        energy = librosa.feature.rms(y=audio, frame_length=256, hop_length=64)[0]
+        # Flux detects a change; local RMS helps rank how audible that attack
+        # actually is, rather than treating a faint spectral change as a hit.
+        strengths = [
+            float(np.max(envelope[frame:frame + 3]) * np.max(energy[max(0, frame * 4 - 12):frame * 4 + 5]))
+            for frame in frames
+        ]
+        fine_frames = np.minimum(frames * 4, len(energy) - 1)
+        starts = librosa.onset.onset_backtrack(fine_frames, energy)
+        refined = librosa.frames_to_time(starts, sr=sample_rate, hop_length=64)
+        times = np.maximum(times - 0.045, refined)
+        times = np.maximum(times, 0)
+
+    _, beats = librosa.beat.beat_track(onset_envelope=envelope, sr=sample_rate, hop_length=hop, trim=False)
+    beat_times = librosa.frames_to_time(beats, sr=sample_rate, hop_length=hop)
+    return {"duration_seconds": duration, "onsets": times.tolist(), "strengths": strengths, "beats": beat_times.tolist()}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--max-duration", type=float, required=True)
+    args = parser.parse_args()
+    print(json.dumps(analyze(args.path, args.max_duration), allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,143 @@
+/* Backend requests run in this persistent extension page, never in YouTube's
+   page context. Host permissions allow access to the local backend. */
+(() => {
+  const tabId = Number(new URL(location.href).searchParams.get("tab"));
+  const start = document.querySelector("#start");
+  const stop = document.querySelector("#stop");
+  const status = document.querySelector("#status");
+  const gap = document.querySelector("#gap");
+  const gapValue = document.querySelector("#gap-value");
+  const mode = document.querySelector("#mode");
+  const sound = document.querySelector("#sound");
+  let pending = null;
+  let hasMap = false;
+
+  try {
+    const saved = Number(localStorage.getItem("rhythm.minNoteGap"));
+    if (Number.isFinite(saved) && saved >= 0.1 && saved <= 1) gap.value = String(saved);
+    const savedMode = localStorage.getItem("rhythm.selectionMode");
+    if (["musical", "spacing"].includes(savedMode)) mode.value = savedMode;
+    sound.checked = localStorage.getItem("rhythm.noteClicks") === "true";
+  } catch { /* The slider still works if local storage is unavailable. */ }
+
+  function updateGap() {
+    gapValue.value = `${Number(gap.value).toFixed(2)} s`;
+    gap.setAttribute("aria-valuetext", `${Number(gap.value).toFixed(2)} seconds`);
+    document.querySelector("#gap-label").textContent = mode.value === "spacing" ? "Minimum note gap" : "Target spacing";
+    document.querySelector("#gap-hint").textContent = mode.value === "spacing" ? "A hard gap between notes. Recalculate to apply." : "Controls overall density; short bursts are allowed. Recalculate to apply.";
+  }
+  updateGap();
+  gap.addEventListener("input", () => {
+    updateGap();
+    try { localStorage.setItem("rhythm.minNoteGap", gap.value); } catch { /* Optional persistence. */ }
+    if (hasMap) show("Gap changed. Click Recalculate overlay to apply it.");
+  });
+  mode.addEventListener("change", () => {
+    updateGap();
+    try { localStorage.setItem("rhythm.selectionMode", mode.value); } catch { /* Optional persistence. */ }
+    if (hasMap) show("Selection changed. Click Recalculate overlay to compare.");
+  });
+  sound.addEventListener("change", async () => {
+    try { localStorage.setItem("rhythm.noteClicks", String(sound.checked)); } catch { /* Optional persistence. */ }
+    try {
+      const result = await chrome.tabs.sendMessage(tabId, { type: "RHYTHM_SOUND", enabled: sound.checked });
+      if (sound.checked && result?.active && !result.soundReady) show("Clicks enabled. If silent, click Enable clicks on the video.");
+    } catch { /* The preference is sent when the next overlay starts. */ }
+  });
+
+  function show(message, error = false) {
+    status.textContent = message;
+    status.classList.toggle("error", error);
+  }
+
+  async function inject() {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["timing.js", "sound.js", "content.js"] });
+  }
+
+  start.addEventListener("click", async () => {
+    if (pending) return;
+    const controller = new AbortController();
+    pending = controller;
+    start.disabled = true;
+    gap.disabled = true;
+    mode.disabled = true;
+    start.textContent = "Preparing…";
+    stop.hidden = false;
+    stop.textContent = "Cancel";
+    const timeout = setTimeout(() => controller.abort("timeout"), 370_000);
+    try {
+      const tab = await chrome.tabs.get(tabId);
+      const videoId = RhythmTiming.videoIdFromUrl(tab.url);
+      if (!videoId) throw new Error("Open a YouTube watch page, then click the extension on that tab.");
+      await inject();
+      const ready = await chrome.tabs.sendMessage(tabId, { type: "RHYTHM_CHECK", videoId });
+      if (!ready?.ok) throw new Error(ready?.error || "The YouTube video is not ready yet.");
+      show("Preparing your beatmap. This can take a few minutes. Keep this window open; you can return to the video.");
+      const response = await fetch("http://localhost:8080/api/v1/beatmaps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ video_id: videoId, min_note_gap_seconds: Number(gap.value), selection_mode: mode.value }),
+        signal: controller.signal,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message || `The backend returned HTTP ${response.status}.`);
+      const beatmap = RhythmTiming.validateBeatmap(data, videoId);
+      // YouTube can navigate without reloading the tab while analysis runs.
+      const current = await chrome.tabs.get(tabId);
+      if (RhythmTiming.videoIdFromUrl(current.url) !== videoId) {
+        throw new Error("The video changed while preparing. Start again for the new video.");
+      }
+      controller.signal.throwIfAborted();
+      const result = await chrome.tabs.sendMessage(tabId, { type: "RHYTHM_START", beatmap, soundEnabled: sound.checked });
+      if (!result?.ok) throw new Error(result?.error || "Could not display the overlay. Try again.");
+      hasMap = true;
+      show(beatmap.notes.length ? `Ready. ${beatmap.notes.length} notes · ${Number(gap.value).toFixed(2)} s ${mode.value === "spacing" ? "minimum gap" : "target spacing"}. Seek to the beginning to replay.` : "Ready. This audio has no detected notes.");
+      stop.textContent = "Stop overlay";
+    } catch (error) {
+      if (controller.signal.aborted) {
+        show(controller.signal.reason === "timeout" ? "Processing timed out. Try again." : "Preparation cancelled.", controller.signal.reason === "timeout");
+      } else {
+        show(error instanceof TypeError ? "Cannot reach the backend. Start it on localhost:8080 and try again." : error.message, true);
+      }
+      stop.hidden = true;
+    } finally {
+      clearTimeout(timeout);
+      pending = null;
+      start.disabled = false;
+      gap.disabled = false;
+      mode.disabled = false;
+      start.textContent = hasMap ? "Recalculate overlay" : "Start overlay";
+    }
+  });
+
+  stop.addEventListener("click", async () => {
+    pending?.abort("cancelled");
+    try { await chrome.tabs.sendMessage(tabId, { type: "RHYTHM_STOP" }); } catch { /* Tab may be closed. */ }
+    stop.hidden = true;
+    if (!pending) show("Overlay stopped.");
+  });
+
+  // Closing after preparation keeps the overlay running. Closing while fetching
+  // cancels delivery; the synchronous server may finish its in-flight work.
+  window.addEventListener("pagehide", () => pending?.abort("cancelled"));
+
+  chrome.tabs.get(tabId).then(async (tab) => {
+    if (!RhythmTiming.videoIdFromUrl(tab.url)) {
+      start.disabled = true;
+      show("Open a YouTube watch page, then click the extension on that tab.");
+      return;
+    }
+    show("Ready to prepare this video. The video keeps playing while we prepare.");
+    try {
+      await inject();
+      const state = await chrome.tabs.sendMessage(tabId, { type: "RHYTHM_STATUS" });
+      stop.hidden = !state?.active;
+      hasMap = Boolean(state?.active);
+      if (hasMap) sound.checked = Boolean(state.soundEnabled);
+      start.textContent = hasMap ? "Recalculate overlay" : "Start overlay";
+    } catch { /* Start will report injection errors with context. */ }
+  }).catch(() => {
+    start.disabled = true;
+    show("The video tab is closed. Open the extension from a YouTube video.", true);
+  });
+})();
