@@ -75,6 +75,30 @@ solos easier to follow, but can leave sparse or empty passages. Harmonic separat
 is approximate: chords, accompaniment, or ringing percussion can still contribute
 candidates, so this is not an isolated lead melody.
 
+Choose `selection_mode: "phrases"` for **Phrase flow (test)**. It reuses both
+detectors and plans a focus (rhythmic attacks or harmonic changes) across short
+passages. A bounded beam search rewards clear events and related timing gaps,
+compares alternative playable sequences, and discourages frequent focus changes.
+The focus can change when a part ends or after a rest. It identifies detector
+streams, not individual instruments. Planning windows approximate eight beats
+when timing is credible (bounded to 2–6 seconds), otherwise four seconds; they
+are not inferred musical phrase boundaries. No event is invented or snapped.
+
+Target spacing sets an average note capacity for each window, rather than the
+old greedy selector's count. This allows a short run to use surrounding space;
+density may differ from other modes at the same slider value. Tap and burst
+safety applies during sequence selection, including across planning boundaries.
+
+Phrase flow also fits up to three fixed sound families using candidate descriptors
+from the entire song. Deterministic spherical clustering combines pitch-class
+and spectral-shape similarity; families are ordered from darker to brighter
+spectral character, left to right. This is not three instrument stems or an exact
+low/middle/high pitch split. Recurring sounds prefer their fixed family lane,
+with a different available lane only when the 250 ms cooldown requires it.
+The family fit uses all candidate descriptors, so changing density does not
+reassign the families. Missing descriptors use a deterministic fallback.
+All previous modes and the default remain available unchanged; no holds are added.
+
 The previous strict-gap selector supplies a reference note count for the chosen
 slider value. Mixed accents redistributes that count across passages in proportion
 to their candidate attacks, keeping the most salient notes within each passage.

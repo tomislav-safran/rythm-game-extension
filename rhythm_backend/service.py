@@ -23,7 +23,7 @@ def analyze_local(path: Path, settings: Settings) -> dict:
 
 
 def analyze_pcm(path: Path, settings: Settings) -> dict:
-    flags = {"expressive": ["--expressive"], "melody": ["--melody"], "melody_only": ["--melody"]}.get(settings.selection_mode, [])
+    flags = {"expressive": ["--expressive"], "melody": ["--melody"], "melody_only": ["--melody"], "phrases": ["--melody"]}.get(settings.selection_mode, [])
     result = run_process([
         sys.executable, "-m", "rhythm_backend.analysis", str(path),
         "--max-duration", str(settings.max_duration_seconds),

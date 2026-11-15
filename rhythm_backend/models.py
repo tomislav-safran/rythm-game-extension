@@ -7,7 +7,7 @@ class BeatmapRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     video_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{11}$")]
     min_note_gap_seconds: Annotated[float | None, Field(ge=0.1, le=1.0, allow_inf_nan=False)] = None
-    selection_mode: Literal["mixed", "expressive", "melody", "melody_only", "spacing"] = "mixed"
+    selection_mode: Literal["mixed", "expressive", "melody", "melody_only", "phrases", "spacing"] = "mixed"
 
 
 class Note(BaseModel):

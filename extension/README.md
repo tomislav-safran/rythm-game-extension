@@ -13,7 +13,7 @@
 
 Use **Note selection** to compare **Mixed accents (baseline)** (default),
 **Tone lanes (test)**, **Rhythm + melody (test)**, **Melody only (test)**,
-and **Strict spacing**. The rejected frequency-stream
+**Phrase flow (test)**, and **Strict spacing**. The rejected frequency-stream
 mode is removed; a saved selection of that mode migrates to Mixed accents.
 Mixed accents preserves the preferred full-band rhythm with random available lanes.
 Tone lanes keeps exactly the same note starts, grouping similar sounds
@@ -32,6 +32,19 @@ or preferring their beat grid. Target spacing controls the density of pitched
 candidates only. It keeps tone lanes and tap safety limits, but may leave gaps
 when no pitched changes are detected. It follows harmonic activity in the mix,
 including accompaniment; it does not isolate the lead guitar or voice.
+
+Phrase flow plans short note sequences and follows either rhythmic attacks or
+pitched changes for a passage, with a preference for staying with that part.
+It keeps close runs when playable and lets the focus change when the evidence
+changes. Its planning windows are approximate, not detected musical phrases.
+Target spacing sets the average capacity of each window, so its density can
+differ from the older modes at the same setting.
+
+This mode assigns lanes using up to three sound groups fitted across the whole
+song, ordered from darker to brighter sounds. Similar recurring sounds prefer
+the same lane throughout the song, even when you change target spacing. This
+uses pitch and timbre together, not instrument recognition or exact low/mid/high
+pitch bands. Fast repeats can use another lane to respect the safety cooldown.
 
 All notes are taps. There is still no keyboard input or scoring; these are
 synchronized visual previews.

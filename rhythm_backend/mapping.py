@@ -183,7 +183,7 @@ def map_notes(
     melody_events: list[dict] | None = None,
 ) -> list[Note]:
     """Select musical attacks at a target density, with a strict-gap A/B option."""
-    if mode not in {"mixed", "expressive", "melody", "melody_only", "spacing"}:
+    if mode not in {"mixed", "expressive", "melody", "melody_only", "phrases", "spacing"}:
         raise ValueError("Unknown note selection mode")
     weighted = strengths if strengths is not None else [1.0] * len(onsets)
     candidates = []
@@ -194,7 +194,7 @@ def map_notes(
         if 0 <= time < duration:
             candidates.append((time, strength))
     melodic = []
-    if mode in {"melody", "melody_only"}:
+    if mode in {"melody", "melody_only", "phrases"}:
         for event in melody_events or []:
             time, strength = event["time_seconds"], event["strength"]
             if math.isfinite(time) and math.isfinite(strength) and strength > 0:
@@ -205,7 +205,11 @@ def map_notes(
     if not candidates and not melodic:
         return []
     candidates.sort()
-    if mode == "melody_only":
+    if mode == "phrases":
+        from .phrase_mapping import phrase_times
+        from .song_lanes import song_notes
+        return song_notes(phrase_times(candidates, melodic, min_gap, beats or []), features or [])
+    elif mode == "melody_only":
         # Neither drum candidates nor the drum-derived beat grid influence
         # selection or density. No rhythm fallback in quiet/unpitched passages.
         selected = mixed_times(melodic, min_gap, []) if melodic else []

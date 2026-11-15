@@ -64,6 +64,11 @@ def test_real_audio_signatures_preserve_baseline_selection(tmp_path):
     assert [note.time_seconds for note in notes] == [note.time_seconds for note in baseline]
     features = [min(detailed["note_features"], key=lambda item: abs(item["time_seconds"] - time)) for time in (1, 3, 5)]
     assert similarity(features[0]["signature"], features[1]["signature"]) > similarity(features[0]["signature"], features[2]["signature"]) + .15
+    from rhythm_backend.song_lanes import song_notes
+
+    grouped = song_notes([round(item["time_seconds"], 6) for item in features], detailed["note_features"])
+    assert grouped[0].lane == grouped[1].lane
+    assert grouped[0].lane != grouped[2].lane
     assert_lanes_available(notes)
     # Also exercise the real FFmpeg + worker-CLI path and tap-only JSON serialization.
     import soundfile as sf

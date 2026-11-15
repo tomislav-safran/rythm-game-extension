@@ -16,7 +16,7 @@
     const saved = Number(localStorage.getItem("rhythm.minNoteGap"));
     if (Number.isFinite(saved) && saved >= 0.1 && saved <= 1) gap.value = String(saved);
     const savedMode = localStorage.getItem("rhythm.selectionMode");
-    if (["mixed", "expressive", "melody", "melody_only", "spacing"].includes(savedMode)) mode.value = savedMode;
+    if (["mixed", "expressive", "melody", "melody_only", "phrases", "spacing"].includes(savedMode)) mode.value = savedMode;
     else if (savedMode === "musical") localStorage.setItem("rhythm.selectionMode", "mixed");
     sound.checked = localStorage.getItem("rhythm.noteClicks") === "true";
   } catch { /* The slider still works if local storage is unavailable. */ }
@@ -31,6 +31,7 @@
       expressive: "The same rhythm, with similar-sound lanes.",
       melody: "Adds pitched changes alongside rhythm, with similar-sound lanes. May take longer.",
       melody_only: "Pitched changes only, with similar-sound lanes. Quiet sections may have no notes.",
+      phrases: "Follows a part through short phrases. Fixed sound groups set the lanes across the song.",
     };
     document.querySelector("#gap-hint").textContent = hints[mode.value];
   }
