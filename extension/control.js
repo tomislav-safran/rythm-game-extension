@@ -17,6 +17,7 @@
     rhythm_consistency: document.querySelector("#rhythm-consistency"),
     intensity_response: document.querySelector("#intensity-response"),
     beat_grid_influence: document.querySelector("#beat-grid-influence"),
+    audibility_threshold: document.querySelector("#audibility-threshold"),
   };
   try {
     const saved = JSON.parse(localStorage.getItem("rhythm.classicTuning") || "{}");
@@ -29,8 +30,11 @@
   }
   function updateTuning() {
     for (const input of Object.values(tuningInputs)) {
-      document.querySelector(`#${input.id}-value`).value = `${Number(input.value).toFixed(2)}×`;
-      input.setAttribute("aria-valuetext", `${Number(input.value).toFixed(2)} times baseline`);
+      const audibility = input.id === "audibility-threshold";
+      const value = Number(input.value);
+      const text = audibility ? (value === 0 ? "Off" : `${(-60 + 20 * value).toFixed(0)} dB`) : `${value.toFixed(2)}×`;
+      document.querySelector(`#${input.id}-value`).value = text;
+      input.setAttribute("aria-valuetext", audibility ? (value === 0 ? "Off" : `${text} relative to typical song level`) : `${value.toFixed(2)} times baseline`);
     }
   }
   function saveTuning() {
@@ -40,7 +44,7 @@
   }
   for (const input of Object.values(tuningInputs)) input.addEventListener("input", saveTuning);
   document.querySelector("#reset-tuning").addEventListener("click", () => {
-    for (const input of Object.values(tuningInputs)) input.value = "1";
+    for (const input of Object.values(tuningInputs)) input.value = input.defaultValue;
     saveTuning();
   });
   updateTuning();

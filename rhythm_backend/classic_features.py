@@ -35,7 +35,30 @@ class Grid:
     confidence: float = 0
 
 
-def features(audio: np.ndarray, rate: int, melodic_detail: float = 1):
+def audibility_weights(fine: np.ndarray, rate: int, threshold: float) -> np.ndarray:
+    """Gate against typical active RMS, with a 6 dB transition above cutoff.
+
+    The reference ignores silence and isolated peaks. This measures relative
+    signal level, not listener volume or perceptual instrument separation.
+    """
+    if not math.isfinite(threshold) or not 0 <= threshold <= 2:
+        raise ValueError("Audibility threshold must be between 0 and 2")
+    if threshold == 0:
+        return np.ones_like(fine)
+    loudness = np.sqrt(np.maximum(0, uniform_filter1d(fine ** 2, size=max(1, round(.5 * rate / 64)))))
+    active = loudness[loudness > max(float(np.max(loudness, initial=0)) * .001, 1e-8)]
+    if not active.size:
+        return np.zeros_like(fine)
+    reference = float(np.percentile(active, 75))
+    cutoff = reference * 10 ** ((-60 + 20 * threshold) / 20)
+    # A short neighborhood preserves attack timing instead of delaying the
+    # attack until its rising RMS crosses the threshold.
+    local = maximum_filter1d(fine, size=max(1, round(.05 * rate / 64)) | 1)
+    fraction = np.clip((local - cutoff) / max(cutoff, 1e-12), 0, 1)
+    return fraction ** 2 * (3 - 2 * fraction)
+
+
+def features(audio: np.ndarray, rate: int, melodic_detail: float = 1, audibility_threshold: float = 0):
     if not np.isfinite(melodic_detail) or not 0 <= melodic_detail <= 2:
         raise ValueError("Melodic detail must be between 0 and 2")
     frames = len(audio) // HOP + 1
@@ -100,6 +123,10 @@ def features(audio: np.ndarray, rate: int, melodic_detail: float = 1):
         if positive.size:
             flux[band] = np.minimum(3, flux[band] / max(float(np.percentile(positive, 90)), .015))
     fine = librosa.feature.rms(y=audio, frame_length=256, hop_length=64, pad_mode="constant")[0]
+    if audibility_threshold != 0:
+        weights = audibility_weights(fine, rate, audibility_threshold)
+        positions = np.minimum(np.arange(frames) * (HOP // 64), len(weights) - 1)
+        flux *= weights[positions]
     loudness = np.sqrt(np.maximum(0, uniform_filter1d(fine ** 2, size=max(1, round(.5 * rate / 64)))))
     active = loudness[loudness > max(float(np.max(loudness)) * .001, 1e-8)]
     lo, hi = np.percentile(active, [10, 90]) if active.size else (0., 0.)
@@ -110,10 +137,10 @@ def features(audio: np.ndarray, rate: int, melodic_detail: float = 1):
     return flux, energy, fine, intensity
 
 
-def events_from_audio(audio: np.ndarray, rate: int = 22050, melodic_detail: float = 1):
+def events_from_audio(audio: np.ndarray, rate: int = 22050, melodic_detail: float = 1, audibility_threshold: float = 0):
     if not audio.size or float(np.max(np.abs(audio))) < 1e-7:
         return [], np.zeros(len(audio) // HOP + 1)
-    flux, energy, fine, intensity = features(audio, rate, melodic_detail)
+    flux, energy, fine, intensity = features(audio, rate, melodic_detail, audibility_threshold)
     # Include single-band changes as well as broad attacks. Averaging all
     # frequency regions would lose the quiet melodic event we want to expose.
     novelty = np.mean(np.sort(flux, axis=0)[-2:], axis=0)

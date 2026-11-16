@@ -37,8 +37,11 @@
           <label for="beat-grid-influence">Beat-grid influence <output id="beat-grid-influence-value" for="beat-grid-influence">1.00×</output></label>
           <input id="beat-grid-influence" type="range" min="0" max="2" step="0.05" value="1" aria-describedby="beat-grid-influence-hint">
           <p id="beat-grid-influence-hint">Higher favors detected notes near beat subdivisions when the tempo estimate is confident. Zero disables grid planning and timing correction.</p>
+          <label for="audibility-threshold">Audibility threshold <output id="audibility-threshold-value" for="audibility-threshold">Off</output></label>
+          <input id="audibility-threshold" type="range" min="0" max="2" step="0.05" value="0" aria-describedby="audibility-threshold-hint">
+          <p id="audibility-threshold-hint">Move right to filter faint sounds relative to the song’s typical level. Try the midpoint (−40 dB). Off preserves the baseline. Recalculate to apply.</p>
           <button id="reset-tuning" class="secondary" type="button">Reset tuning to baseline</button>
-          <p>1.00× matches the current baseline. Reset leaves target spacing alone. Recalculate to apply.</p>
+          <p>Baseline: 1.00× for the first four controls, audibility off. Reset leaves target spacing alone. Recalculate to apply.</p>
         </fieldset>
       </details>
       <label class="sound-control"><input id="sound" type="checkbox"> Note clicks <span>optional</span></label>

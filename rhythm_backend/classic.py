@@ -19,7 +19,7 @@ def generate(audio: np.ndarray, sample_rate: int = 22050, target_spacing: float 
     if not math.isfinite(target_spacing) or not .1 <= target_spacing <= 1:
         raise ValueError("Invalid target spacing")
     duration = len(audio) / sample_rate
-    events, novelty = events_from_audio(audio, sample_rate, tuning.melodic_detail)
+    events, novelty = events_from_audio(audio, sample_rate, tuning.melodic_detail, tuning.audibility_threshold)
     grid = estimate_grid(events, novelty, sample_rate)
     selected, patterns = select_events(events, grid, target_spacing, tuning.rhythm_consistency,
                                        tuning.intensity_response, tuning.beat_grid_influence)

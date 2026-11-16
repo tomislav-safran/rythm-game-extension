@@ -4,7 +4,7 @@ from pydantic import ValidationError
 
 from rhythm_backend.classic import generate
 from rhythm_backend.classic_chart import select_events
-from rhythm_backend.classic_features import Event, Grid, features
+from rhythm_backend.classic_features import Event, Grid, features, audibility_weights, events_from_audio
 from rhythm_backend.classic_tuning import ClassicTuning
 from rhythm_backend.mapping import can_add_note
 from rhythm_backend.models import BeatmapRequest
@@ -71,3 +71,37 @@ def test_grid_zero_keeps_original_timing_and_high_values_keep_safety():
         previous.append(item.time)
     # A weak tempo estimate never changes selection or timing at any positive setting.
     assert select_events(events, Grid(.5, 0, .1), .3, beat_grid_influence=2) == select_events(events, Grid(.5, 0, .1), .3)
+
+
+def test_audibility_transition_is_monotonic_gain_invariant_and_ignores_silence():
+    fine = np.concatenate((np.zeros(1000), np.full(1000, .0005), np.full(1000, .015), np.full(6000, 1.)))
+    fine[-1] = 100  # One exceptional peak must not set the reference level.
+    weights = audibility_weights(fine, 22050, 1)
+    assert weights[500] == 0
+    assert weights[1500] == 0
+    assert 0 < weights[2500] < 1
+    assert weights[4000] == 1
+    assert np.allclose(weights, audibility_weights(fine * .1, 22050, 1))
+    assert np.all(audibility_weights(fine, 22050, 2) <= weights + 1e-10)
+    assert np.all(audibility_weights(fine, 22050, 0) == 1)
+    assert not audibility_weights(np.zeros(100), 22050, 1).any()
+
+
+def test_audibility_removes_faint_intro_attacks_preserves_audible_notes_and_timing():
+    rate = 22050
+    audio = np.zeros(8 * rate, dtype=np.float32)
+    rng = np.random.default_rng(12)
+    for time in np.arange(.5, 8, .5):
+        pulse = rng.uniform(-1, 1, 800) * np.exp(-np.arange(800) / 90)
+        level = .002 if time < 3 else .5
+        start = round(time * rate)
+        audio[start:start + 800] += pulse * level
+    baseline, _ = events_from_audio(audio)
+    gated, _ = events_from_audio(audio, audibility_threshold=1.5)
+    assert any(event.time < 2.5 for event in baseline)
+    assert not any(event.time < 2.5 for event in gated)
+    assert len([event for event in gated if event.time > 3.4]) >= 8
+    for event in gated:
+        assert min(abs(event.time - original.time) for original in baseline) < 1e-6
+    scaled, _ = events_from_audio(audio * .1, audibility_threshold=1.5)
+    assert [event.time for event in scaled] == [event.time for event in gated]

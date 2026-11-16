@@ -188,9 +188,13 @@ For Classic v2, expand **Advanced testing controls** in the extension:
 - **Intensity response** (0–2): controls density contrast between quiet and loud passages. Zero uses a steady target; higher values increase contrast.
 - **Beat-grid influence** (0–2): favors detected events near estimated beat subdivisions. Zero disables grid planning and timestamp correction. Higher values keep the existing confidence thresholds and 12 ms correction limit.
 
-All four default to **1**, preserving the current generator. Settings persist locally;
+The first four default to **1**. **Audibility threshold** defaults to **Off**,
+preserving the current generator. Move it right to reject very faint events
+relative to the song's typical active RMS level, with a gradual 6 dB transition.
+Try the midpoint (**−40 dB**); the active range is −59 to −20 dB. This is a
+relative signal-level filter, not a measurement of listening volume. Settings persist locally;
 click **Recalculate overlay** after adjusting them. **Reset tuning to baseline**
-resets all four controls while keeping your target spacing. Other selection modes
+resets all five controls while keeping your target spacing. Other selection modes
 ignore these controls. Timing corrections and physical playability limits stay fixed.
 API callers can supply `"classic_tuning": {"melodic_detail": 1.5, "rhythm_consistency": 0.5}`
 alongside `"selection_mode": "classic"`.
