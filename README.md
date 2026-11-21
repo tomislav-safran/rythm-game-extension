@@ -4,6 +4,8 @@ A Chrome extension that turns YouTube videos into a three-lane rhythm game. Hit 
 
 It works and is still a work in progress. I haven't gotten around to deploying it, but you can install it manually and run it locally.
 
+![Rhythm Overlay showing three lanes of falling notes over a YouTube video](docs/gameplay-preview.png)
+
 ## Run locally
 
 You'll need Chrome 116+ and Docker. Clone this repo and run these commands from its root.
