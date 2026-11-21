@@ -1,0 +1,6 @@
+**
+!compact/
+!compact/requirements.txt
+!compact/rhythm_compact/
+!compact/rhythm_compact/*.py
+!compact/rhythm_compact/CASCADE-LICENSE-MIT.txt

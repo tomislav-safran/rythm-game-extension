@@ -25,9 +25,14 @@ def analyze_local(path: Path, settings: Settings) -> dict:
 
 def analyze_pcm(path: Path, settings: Settings) -> dict:
     flags = {"expressive": ["--expressive"], "melody": ["--melody"], "melody_only": ["--melody"], "phrases": ["--expressive"]}.get(settings.selection_mode, [])
-    if settings.selection_mode == "classic":
-        flags = ["--classic", "--target-spacing", str(settings.min_note_gap_seconds)]
-        for key, value in settings.classic_tuning.model_dump().items():
+    if settings.selection_mode in {"classic", "song_focus", "song_focus_audible", "song_focus_attacks", "song_focus_adaptive"}:
+        flags = ["--song-focus" if settings.selection_mode == "song_focus_audible" else "--" + settings.selection_mode.replace("_", "-"), "--target-spacing", str(settings.min_note_gap_seconds)]
+        for key, value in (settings.classic_tuning.model_dump().items() if settings.selection_mode == "classic" else []):
+            flags.extend(["--" + key.replace("_", "-"), str(value)])
+    if settings.selection_mode in {"song_focus_audible", "song_focus_attacks"}:
+        flags.extend(["--audibility-threshold", str(settings.classic_tuning.audibility_threshold)])
+    if settings.selection_mode == "song_focus_adaptive":
+        for key, value in settings.adaptive_tuning.model_dump().items():
             flags.extend(["--" + key.replace("_", "-"), str(value)])
     result = run_process([
         sys.executable, "-m", "rhythm_backend.analysis", str(path),
@@ -40,8 +45,8 @@ def analyze_pcm(path: Path, settings: Settings) -> dict:
         duration = float(data["duration_seconds"])
         if not math.isfinite(duration) or duration <= 0:
             raise ValueError("Invalid analysis duration")
-        if settings.selection_mode == "classic":
-            if data["generator_version"] != "classic-v2.0":
+        if settings.selection_mode in {"classic", "song_focus", "song_focus_audible", "song_focus_attacks", "song_focus_adaptive"}:
+            if data["generator_version"] != {"song_focus_attacks": "song-focus-attacks-v1.0", "song_focus_audible": "song-focus-v1.0", "song_focus": "song-focus-v1.0", "song_focus_adaptive": "song-focus-adaptive-v1.0", "classic": "classic-v2.0"}[settings.selection_mode]:
                 raise ValueError("Unexpected generator version")
             notes = [Note.model_validate(note) for note in data["notes"]]
             if any(note.time_seconds >= duration for note in notes) or any(a.time_seconds > b.time_seconds for a, b in zip(notes, notes[1:])):

@@ -40,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 min_note_gap_seconds=body.min_note_gap_seconds if body.min_note_gap_seconds is not None else settings.min_note_gap_seconds,
                 selection_mode=body.selection_mode,
                 classic_tuning=body.classic_tuning,
+                adaptive_tuning=body.adaptive_tuning,
             )
             return generate_beatmap(body.video_id, request_settings)
         finally:

@@ -1,37 +1,23 @@
-:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101316; color: #edf4f2; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-main { padding: 30px 26px; }
-.mark { display: flex; gap: 8px; margin-bottom: 24px; }
-.mark i { width: 10px; height: 10px; border: 1px solid #92d3c6; border-radius: 50%; }
-.mark i:nth-child(2) { background: #92d3c6; }
-.eyebrow { font-size: 9px; letter-spacing: .19em; color: #92b3ab; }
-h1 { font-size: 28px; font-weight: 500; letter-spacing: -.05em; margin: 12px 0; }
-.intro { color: #a5b3af; font-size: 13px; line-height: 1.65; margin-bottom: 24px; }
-.gap-control { margin-bottom: 22px; }
-.gap-control label { display: flex; justify-content: space-between; font-size: 12px; color: #b5c8c0; }
-.gap-control output { color: #a8e3d3; font-variant-numeric: tabular-nums; }
-input[type="range"] { width: 100%; margin: 16px 0 8px; accent-color: #a8e3d3; cursor: pointer; }
-input:disabled { opacity: .5; cursor: wait; }
-.range-labels { display: flex; justify-content: space-between; font-size: 10px; color: #8aa397; }
-#gap-hint { font-size: 10px; line-height: 1.6; color: #7f938b; margin: 9px 0 0; }
-select { width:100%; margin:9px 0 18px; padding:10px; border:1px solid #364b42; border-radius:6px; color:#dcebe4; background:#1a2420; font:inherit; font-size:12px; }
-.sound-control { display:flex; align-items:center; gap:8px; margin:0 0 20px; color:#b5c8c0; font-size:12px; cursor:pointer; }
-.sound-control input { accent-color:#a8e3d3; }
-.sound-control span { margin-left:auto; color:#7f938b; font-size:10px; }
-button { width: 100%; border: 0; border-radius: 8px; padding: 13px 16px; font: inherit; font-size: 13px; cursor: pointer; color: #112520; background: #a8e3d3; }
-button:hover { background: #c0f3e6; }
-button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
-button:disabled { opacity: .5; cursor: wait; }
-.secondary { margin-top: 9px; background: #26332f; color: #d8e7e1; }
-.secondary:hover { background: #35463f; }
-#status { min-height: 36px; font-size: 12px; line-height: 1.6; color: #b5c8c0; }
-#status.error { color: #f1afa9; }
-.hint { font-size: 10px; line-height: 1.6; color: #7f938b; }
-#classic-tuning { margin-bottom: 22px; }
-#classic-tuning summary { color: #a8e3d3; font-size: 12px; cursor: pointer; }
-#tuning-fields { border: 0; padding: 16px 0 0; margin: 0; min-width: 0; }
-#tuning-fields label { display: flex; justify-content: space-between; font-size: 12px; color: #b5c8c0; }
-#tuning-fields output { color: #a8e3d3; font-variant-numeric: tabular-nums; }
-#tuning-fields p { color: #7f938b; font-size: 10px; line-height: 1.6; margin: 0 0 18px; }
-#tuning-fields button { margin-bottom: 12px; font-size: 11px; }
+:root { color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { width:292px; margin:0; background:#0a1418; color:#e3f6ef; font:11px system-ui,sans-serif; }
+main { padding:8px 10px; border:1px solid #ffffff26; border-radius:12px; background:rgba(10,20,24,.94); }
+.row { display:flex; align-items:center; gap:6px; }
+button { display:grid; place-items:center; flex-shrink:0; width:28px; height:28px; padding:0; border:1px solid #ffffff30; border-radius:50%; background:transparent; color:inherit; cursor:pointer; }
+button:hover { background:#ffffff20; }
+button:focus-visible { outline:2px solid #b1edd9; outline-offset:2px; }
+button:disabled { opacity:.4; cursor:wait; }
+#difficulty { display:flex; margin-left:5px; gap:1px; }
+#difficulty button { width:24px; height:28px; border:0; }
+#difficulty button::before { content:""; width:7px; height:7px; border-radius:50%; background:#7c8c88; }
+#difficulty [aria-checked=true]::before { background:#b1edd9; box-shadow:0 0 0 3px #b1edd930; }
+#level { margin-left:3px; white-space:nowrap; }
+p { margin:5px 0 0; font-size:10px; line-height:14px; max-height:42px; overflow:auto; color:#acbfb9; }
+p.error { color:#ffb5b5; }
+
+.autostart { display:flex; align-items:center; justify-content:space-between; margin-top:10px; padding-top:8px; border-top:1px solid #ffffff18; cursor:pointer; }
+.autostart input { appearance:none; width:28px; height:16px; margin:0; padding:2px; border-radius:10px; background:#50605b; cursor:pointer; }
+.autostart input::before { content:""; display:block; width:12px; height:12px; border-radius:50%; background:#e3f6ef; transition:transform .12s; }
+.autostart input:checked { background:#427c68; }
+.autostart input:checked::before { transform:translateX(12px); }
+.autostart input:focus-visible { outline:2px solid #b1edd9; outline-offset:2px; }

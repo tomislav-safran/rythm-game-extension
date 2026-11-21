@@ -50,7 +50,37 @@
     return target - ((noteTime - currentTime) / LEAD_SECONDS) * (target - top);
   }
 
-  const api = { LEAD_SECONDS, TRAIL_SECONDS, videoIdFromUrl, validateBeatmap, lowerBound, visibleNotes, noteY };
+  function hitWindow(value) {
+    return Number.isFinite(value) ? Math.max(30, Math.min(300, value)) : 150;
+  }
+
+  function createGameplay(notes, windowMs) {
+    const judged = new Map();
+    let tolerance = hitWindow(windowMs) / 1000;
+    function reset(now) {
+      judged.clear();
+      for (let i = 0; i < lowerBound(notes, now - tolerance); i++) judged.set(i, "skipped");
+    }
+    function advance(now) {
+      for (let i = lowerBound(notes, now - tolerance - TRAIL_SECONDS); i < notes.length && notes[i].time_seconds < now - tolerance - 1e-9; i++) {
+        if (!judged.has(i)) judged.set(i, "miss");
+      }
+    }
+    function hit(lane, now) {
+      advance(now);
+      let best = -1, distance = Infinity;
+      for (let i = lowerBound(notes, now - tolerance - 1e-9); i < notes.length && notes[i].time_seconds <= now + tolerance + 1e-9; i++) {
+        const delta = Math.abs(notes[i].time_seconds - now);
+        if (notes[i].lane === lane && !judged.has(i) && delta < distance) { best = i; distance = delta; }
+      }
+      if (best >= 0) judged.set(best, "hit");
+      return best;
+    }
+    return { judged, reset, advance, hit, get tolerance() { return tolerance; },
+      setWindow(value) { tolerance = hitWindow(value) / 1000; } };
+  }
+
+  const api = { LEAD_SECONDS, TRAIL_SECONDS, videoIdFromUrl, validateBeatmap, lowerBound, visibleNotes, noteY, hitWindow, createGameplay };
   globalThis.RhythmTiming = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();
